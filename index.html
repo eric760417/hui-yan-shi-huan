@@ -1,0 +1,1391 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<title>慧眼識患（公版）— 現場拍照 AI 隱患記錄</title>
+<meta name="description" content="現場拍照識別職業安全衛生隱患，台賬追蹤通報、維修與主管確認。靜態公版：資料存使用者自己的瀏覽器，AI 使用自備免費 Key。">
+<style>
+:root{
+  --bg:#fafaf7; --surface:#ffffff; --surface2:#f1f0e8; --text:#1b1b18; --dim:#6e6e66;
+  --border:#e4e2d8; --accent:#f5c400; --on-accent:#1b1b18; --ink:#1b1b18; --on-ink:#fafaf7;
+  --high:#c62f1d; --high-bg:#fbe9e5; --mid:#b45309; --mid-bg:#fdf0dd;
+  --low:#2e7d4f; --low-bg:#e4f2e9; --radius:14px; color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#161613; --surface:#21211d; --surface2:#2a2a25; --text:#f2f1e9; --dim:#a3a296;
+    --border:#3a3a33; --ink:#0e0e0c; --on-ink:#f2f1e9;
+    --high:#ff8a76; --high-bg:#3d211b; --mid:#f5b45a; --mid-bg:#3a2c17;
+    --low:#7cc79b; --low-bg:#1e3327; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  font-size:15px;line-height:1.6;-webkit-tap-highlight-color:transparent;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.wide{max-width:1240px}
+.stripe{height:10px;background:repeating-linear-gradient(-45deg,var(--accent) 0 14px,#1b1b18 14px 28px)}
+header.top{background:var(--ink);color:var(--on-ink)}
+header.top .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
+.mark{width:44px;height:44px;flex:none;border:2px solid var(--accent);display:grid;place-items:center;
+  font-weight:900;font-size:20px;color:var(--accent)}
+header.top h1{font-size:22px;font-weight:900;margin:0;line-height:1.2;letter-spacing:.04em}
+header.top p{margin:2px 0 0;font-size:13px;opacity:.82}
+.form-no{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;opacity:.7}
+nav.tabs{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--border)}
+nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto;padding-top:6px;padding-bottom:6px}
+nav.tabs button{flex:1 0 auto;min-height:44px;border:1px solid transparent;background:none;
+  padding:8px 12px;font-weight:700;color:var(--dim);border-radius:10px;white-space:nowrap}
+nav.tabs button[aria-current="page"]{background:var(--ink);color:var(--accent)}
+main{padding:18px 0 8px}
+section.view{display:none}
+section.view.on{display:block}
+h2.sec{font-size:19px;font-weight:900;margin:0 0 4px}
+.sub{color:var(--dim);font-size:13.5px;margin:0 0 14px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.panel h3{margin:0 0 8px;font-size:16px;font-weight:900}
+.panel p{margin:6px 0}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:640px){.g2,.g3{grid-template-columns:1fr}}
+.stats{grid-template-columns:repeat(3,1fr)}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.stat .n{font-size:30px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .l{font-size:13px;font-weight:700;color:var(--dim)}
+.stat.alert .n{color:var(--high)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  border:1px solid var(--border);background:var(--surface);border-radius:11px;
+  padding:9px 16px;font-weight:800;text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ink{background:var(--ink);border-color:var(--ink);color:var(--accent)}
+.btn.danger{color:var(--high);border-color:var(--high)}
+.btn.big{width:100%;min-height:56px;font-size:17px;font-weight:900;border-radius:14px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+label.f{display:block;font-size:13.5px;font-weight:700}
+label.f>span{display:block;margin-bottom:5px}
+input[type=text],input[type=password],input[type=url],input[type=search],input[type=date],select,textarea{
+  width:100%;border:1px solid var(--border);background:var(--surface);border-radius:11px;
+  padding:10px 12px;font-size:16px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{resize:vertical;line-height:1.55}
+.hint{font-size:12.5px;color:var(--dim);font-weight:500}
+.msg{border-radius:11px;padding:10px 12px;font-size:14px;margin-top:12px;display:none}
+.msg.on{display:block}
+.msg.err{background:var(--high-bg);color:var(--high)}
+.msg.ok{background:var(--low-bg);color:var(--low)}
+.msg.warn{background:var(--mid-bg);color:var(--mid)}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 9px;
+  font-size:12px;font-weight:800;white-space:nowrap}
+.chip.high{background:var(--high-bg);color:var(--high)}
+.chip.mid{background:var(--mid-bg);color:var(--mid)}
+.chip.low{background:var(--low-bg);color:var(--low)}
+.chip.wf-report{background:var(--high-bg);color:var(--high)}
+.chip.wf-repair{background:var(--mid-bg);color:var(--mid)}
+.chip.wf-confirm{background:var(--accent);color:var(--on-accent)}
+.chip.wf-closed{background:var(--low-bg);color:var(--low)}
+.chip.ai{background:var(--accent);color:var(--on-accent)}
+.chip.manual{background:var(--surface2);color:var(--dim)}
+.drop{width:100%;border:2px dashed var(--border);background:var(--surface);border-radius:18px;
+  padding:36px 16px;text-align:center}
+.drop .big-t{font-size:18px;font-weight:900;margin-top:6px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ph{position:relative;border-radius:12px;overflow:hidden;background:var(--surface2)}
+.ph img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.ph button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:none;border-radius:999px;
+  background:rgba(0,0,0,.65);color:#fff;font-weight:900}
+.addph{aspect-ratio:1;border:2px dashed var(--border);background:var(--surface);border-radius:12px;
+  font-weight:800;color:var(--dim)}
+.scanwrap{position:relative;overflow:hidden;border-radius:12px}
+.scanline{position:absolute;left:0;right:0;top:0;height:25%;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,rgba(245,196,0,.45),transparent);
+  animation:scan 1.6s ease-in-out infinite alternate}
+@keyframes scan{from{transform:translateY(-100%)}to{transform:translateY(400%)}}
+@media (prefers-reduced-motion:reduce){.scanline{animation:none}}
+.item{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);
+  padding:14px;margin-bottom:12px}
+.item.off{opacity:.55}
+.item .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item .head label{display:flex;align-items:center;gap:6px;font-weight:900;min-height:36px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:#1b1b18}
+.riskseg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);
+  border-radius:11px;overflow:hidden}
+.riskseg button{min-height:44px;border:none;background:var(--bg);font-weight:800;color:var(--dim)}
+.riskseg button[aria-pressed=true].r-high{background:var(--high);color:#fff}
+.riskseg button[aria-pressed=true].r-mid{background:var(--mid);color:#fff}
+.riskseg button[aria-pressed=true].r-low{background:var(--low);color:#fff}
+.filters .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{min-height:38px;border:1px solid var(--border);background:var(--surface);border-radius:999px;
+  padding:6px 14px;font-weight:700;color:var(--dim);font-size:14px}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.filters select{width:auto;max-width:100%;font-size:14.5px;padding:8px 10px}
+.hrow{display:flex;gap:12px;width:100%;text-align:left;border:1px solid var(--border);
+  background:var(--surface);border-radius:var(--radius);padding:12px;margin-bottom:10px;align-items:flex-start}
+.hrow img,.hrow .noimg{width:64px;height:64px;flex:none;border-radius:10px;object-fit:cover;background:var(--surface2)}
+.hrow .noimg{display:grid;place-items:center;color:var(--dim);font-size:12px;font-weight:700}
+.hrow .t{font-weight:900;line-height:1.35}
+.hrow .d{color:var(--dim);font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.hrow .meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--dim);margin-top:6px;align-items:center}
+.dayh{font-size:13.5px;font-weight:900;color:var(--dim);margin:16px 0 8px}
+.empty{border:2px dashed var(--border);border-radius:var(--radius);padding:32px 16px;text-align:center;color:var(--dim)}
+.empty b{color:var(--text);display:block;font-size:16px;margin-bottom:4px}
+table.ledger{width:100%;min-width:1080px;border-collapse:collapse;font-size:14px}
+table.ledger th,table.ledger td{padding:10px 12px;text-align:left;vertical-align:top;
+  border-top:1px solid var(--border)}
+table.ledger thead th{border-top:none;background:var(--surface2);white-space:nowrap;font-weight:900}
+table.ledger tbody tr{cursor:pointer}
+table.ledger tbody tr:hover{background:var(--surface2)}
+table.ledger img{width:56px;height:56px;border-radius:9px;object-fit:cover;display:block}
+.tblwrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.person{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);
+  background:var(--surface);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
+.person .nm{font-weight:900}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.roles label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;
+  border:1px solid var(--border);border-radius:11px;font-weight:800;color:var(--dim);cursor:pointer;padding:6px}
+.roles label.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+pre.sql{background:var(--ink);color:#e8e6da;border-radius:12px;padding:14px;overflow-x:auto;
+  font-size:12.5px;line-height:1.55;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+ol.steps{margin:8px 0;padding-left:22px}
+ol.steps li{margin:5px 0}
+.keyrow{display:flex;gap:8px}.keyrow input{flex:1}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:none;
+  align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:680px;max-height:92dvh;overflow-y:auto;
+  border-radius:20px 20px 0 0;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px))}
+@media(min-width:640px){.modal{align-items:center}.sheet{border-radius:20px}}
+.sheet .shead{position:sticky;top:0;background:var(--bg);display:flex;gap:8px;align-items:center;
+  padding:14px 0 10px;border-bottom:1px solid var(--border);z-index:2}
+.sheet .shead h3{flex:1;margin:0;font-size:18px;font-weight:900;min-width:0}
+.sheet .gal{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px}
+.sheet .gal img{max-height:320px;border-radius:12px;background:var(--surface2)}
+.wfgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:640px){.wfgrid{grid-template-columns:repeat(4,1fr)}}
+.wfgrid button{min-height:48px;border:1px solid var(--border);background:var(--surface);
+  border-radius:11px;font-weight:800;color:var(--dim);padding:6px}
+.wfgrid button[aria-pressed=true]{background:var(--ink);color:var(--accent);border-color:var(--ink)}
+dl.trio{display:grid;grid-template-columns:1fr;gap:8px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin:12px 0}
+@media(min-width:640px){dl.trio{grid-template-columns:repeat(3,1fr)}}
+dl.trio dt{font-size:12px;font-weight:900;color:var(--dim)}
+dl.trio dd{margin:2px 0 0;font-weight:800}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));
+  z-index:70;background:var(--ink);color:var(--on-ink);border-radius:999px;padding:10px 18px;
+  font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;max-width:92vw;text-align:center}
+.toast.on{display:block}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);
+  border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.bottom .row{display:grid;grid-template-columns:repeat(6,1fr);max-width:760px;margin:0 auto}
+nav.bottom button{border:none;background:none;padding:9px 2px 7px;font-size:12px;font-weight:800;color:var(--dim)}
+nav.bottom button[aria-current="page"]{color:var(--text)}
+nav.bottom button i{display:block;width:24px;height:4px;border-radius:99px;margin:5px auto 0;background:transparent}
+nav.bottom button[aria-current="page"] i{background:var(--accent)}
+@media(min-width:1024px){nav.bottom{display:none}body{padding-bottom:24px}}
+footer{border-top:1px solid var(--border);margin-top:28px;padding:16px 0 8px;
+  font-size:12.5px;color:var(--dim)}
+footer a{color:inherit}
+@media print{
+  nav.tabs,nav.bottom,header.top,.no-print,.toast{display:none!important}
+  body{padding-bottom:0;background:#fff}
+  section.view{display:none!important}
+  section.view.print-on{display:block!important}
+  .tblwrap{border:none;overflow:visible}
+  table.ledger{min-width:0;font-size:11px}
+}
+</style>
+</head>
+<body>
+<div class="stripe" aria-hidden="true"></div>
+<header class="top">
+  <div class="wrap">
+    <div class="mark" aria-hidden="true">慧</div>
+    <div>
+      <div class="form-no">HAZARD LEDGER · 公版 v1.0.0</div>
+      <h1>慧眼識患</h1>
+      <p>現場拍照，AI 識別隱患，台賬追蹤整改（通報 → 維修 → 主管確認）</p>
+    </div>
+  </div>
+</header>
+<nav class="tabs no-print" aria-label="主要導航">
+  <div class="wrap" id="tabbar"></div>
+</nav>
+<main class="wrap" id="main"></main>
+<div class="wrap">
+  <footer>
+    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），不同裝置預設不同步；可用「設定・同步」匯出 JSON 備份，或填入自有 Supabase 專案後手動上傳／下載。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 識別使用使用者自備的免費 Key（只存本機、不含在任何匯出檔），無 Key 時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。</p>
+    <p>科室單位清單（52 個）為範例編制，其他單位請依貴單位編制以自填方式使用。</p>
+    <p>設計方法：unslop by <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">Damir Sokolovsky</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授權致謝。</p>
+  </footer>
+</div>
+<nav class="bottom no-print" aria-label="手機導航"><div class="row" id="bottombar"></div></nav>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="photo-input" accept="image/*" multiple hidden>
+<input type="file" id="json-input" accept=".json,application/json" hidden>
+<script>
+"use strict";
+/* ================= 常數（比照私人版） ================= */
+var CATEGORIES=["電氣","消防","機械設備","高處墜落","化學品","通道與堆放","個人防護","環境衛生","標示與警示","其他"];
+var RISKS=["高","中","低"];
+var STATUSES=["待整改","整改中","已完成"];
+var WORKFLOWS=["通報","維修","主管確認","已結案"];
+var WF_LABEL={"通報":"通報（待派修）","維修":"維修中","主管確認":"待主管確認","已結案":"主管已確認・結案"};
+var WF_CLASS={"通報":"wf-report","維修":"wf-repair","主管確認":"wf-confirm","已結案":"wf-closed"};
+var STATUS_BY_WF={"通報":"待整改","維修":"整改中","主管確認":"整改中","已結案":"已完成"};
+var DEPARTMENT_GROUPS=[
+ {group:"內科",units:["胸腔內科","心臟科","神經科","肝膽腸胃科","內分泌新陳代謝科","風濕免疫科","腎臟科"]},
+ {group:"外科",units:["一般外科","骨科","泌尿科","心臟血管外科暨胸腔外科","神經外科","整形外科"]},
+ {group:"其他專科",units:["婦產科","兒科","中醫科","復健科","精神科","眼科","耳鼻喉科","牙科","皮膚科","家庭醫學科","急診醫學科","麻醉科","放射診斷科","解剖病理科","臨床毒物科","神經醫學中心","血液透析中心","健康管理中心","附設護理之家","兒童發展聯合評估中心","南港綜合長照機構"]},
+ {group:"醫事",units:["護理科","藥劑科","醫事檢驗科","營養科","感染管制室"]},
+ {group:"行政",units:["管理中心","醫務行政室","社會工作室","人事室","總務室","職業安全衛生室","教研中心","主計室","政風室","資訊室","醫學倫理專區","長期照顧","機電室"]}
+];
+var ALL_DEPARTMENTS=DEPARTMENT_GROUPS.reduce(function(a,g){return a.concat(g.units)},[]);
+var TITLE_SUGGESTIONS=["主任","副主任","護理長","副護理長","組長","醫師","護理師","藥師","醫事檢驗師","放射師","營養師","職能治療師","物理治療師","技師","技術員","工務人員","職業安全衛生人員","行政人員","書記","辦事員","外包人員"];
+var MAX_PHOTOS=6;
+var LS_DATA="hui-yan-shi-huan-gong-ban:data:v1";
+var LS_AI="hui-yan-shi-huan-gong-ban:ai-key";
+var LS_SB="hui-yan-shi-huan-gong-ban:supabase";
+var VIEWS=[["home","首頁"],["capture","拍照識別"],["ledger","隱患台賬"],["roster","人員名冊"],["desktop","電腦下載"],["settings","設定・同步"]];
+/* ================= 狀態（localStorage，起始空白） ================= */
+function blankState(){return{version:1,hazards:[],personnel:[],photos:{},nextId:1,nextPersonId:1,updatedAt:null}}
+var S=blankState();
+function loadState(){
+  try{var raw=localStorage.getItem(LS_DATA);if(!raw)return;
+    var d=JSON.parse(raw);if(!d||typeof d!=="object")return;
+    S=Object.assign(blankState(),d);
+    if(!Array.isArray(S.hazards))S.hazards=[];
+    if(!Array.isArray(S.personnel))S.personnel=[];
+    if(!S.photos||typeof S.photos!=="object")S.photos={};
+  }catch(e){S=blankState()}
+}
+function saveState(){
+  S.updatedAt=new Date().toISOString();
+  try{localStorage.setItem(LS_DATA,JSON.stringify(S));return true}
+  catch(e){toast("本機儲存空間不足：請先匯出 JSON 備份，並減少照片數量");return false}
+}
+function aiCfg(){
+  try{var d=JSON.parse(localStorage.getItem(LS_AI)||"null");
+    if(d&&typeof d==="object")return{provider:d.provider==="openai"?"openai":"gemini",model:d.model||"",key:d.key||""};
+  }catch(e){}
+  return{provider:"gemini",model:"",key:""};
+}
+function sbCfg(){
+  try{var d=JSON.parse(localStorage.getItem(LS_SB)||"null");
+    if(d&&typeof d==="object")return{url:d.url||"",key:d.key||""};
+  }catch(e){}
+  return{url:"",key:""};
+}
+/* ================= 小工具 ================= */
+function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function $(id){return document.getElementById(id)}
+function val(id){var el=$(id);return el?el.value:""}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("on");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("on")},3200)}
+function pad(n){return String(n).padStart(2,"0")}
+function fmtDT(iso){if(!iso)return"";var d=new Date(iso);if(isNaN(d))return"";
+  return d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())}
+function fmtDay(iso){var d=new Date(iso),now=new Date(),y=new Date(now);y.setDate(now.getDate()-1);
+  function same(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+  if(same(d,now))return"今天";if(same(d,y))return"昨天";
+  return d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())}
+function personLabel(name,title){return name?(title?name+"（"+title+"）":name):"未指派"}
+var uidC=0;function uid(){uidC++;return Date.now()+"-"+uidC}
+function riskChip(r){var c=r==="高"?"high":r==="中"?"mid":"low";
+  return '<span class="chip '+c+'">▲ '+esc(r)+'風險</span>'}
+function wfChip(w){return '<span class="chip '+(WF_CLASS[w]||"manual")+'">'+esc(WF_LABEL[w]||w)+'</span>'}
+function deptOptions(value,emptyLabel){
+  var h='<option value="">'+esc(emptyLabel||"請選擇科室單位（52 個）")+'</option>';
+  if(value&&ALL_DEPARTMENTS.indexOf(value)<0)
+    h+='<option value="'+esc(value)+'" selected>'+esc(value)+'（自填）</option>';
+  DEPARTMENT_GROUPS.forEach(function(g){
+    h+='<optgroup label="'+esc(g.group)+'">';
+    g.units.forEach(function(u){h+='<option value="'+esc(u)+'"'+(u===value?" selected":"")+'>'+esc(u)+'</option>'});
+    h+='</optgroup>';
+  });
+  return h;
+}
+function deptSelect(id,value,emptyLabel){
+  return '<select id="'+id+'" aria-label="科室單位">'+deptOptions(value,emptyLabel)+'</select>';
+}
+function personOptions(role,name,title,emptyLabel){
+  var opts=S.personnel.filter(function(p){return p.active&&p[role]});
+  var cur=name?name+"\u0001"+title:"";
+  var known=opts.some(function(p){return p.name+"\u0001"+p.title===cur});
+  var h='<option value="">'+esc(emptyLabel)+'</option>';
+  if(cur&&!known)h+='<option value="'+esc(cur)+'" selected>'+esc(personLabel(name,title))+'</option>';
+  opts.forEach(function(p){
+    var v=p.name+"\u0001"+p.title;
+    h+='<option value="'+esc(v)+'"'+(v===cur?" selected":"")+'>'+esc(personLabel(p.name,p.title))+
+       (p.department?"・"+esc(p.department):"")+'</option>';
+  });
+  return h;
+}
+function decodePerson(v){var a=String(v||"").split("\u0001");return{name:a[0]||"",title:a[1]||""}}
+function stats(){
+  var h=S.hazards;
+  function n(f){return h.filter(f).length}
+  return{total:h.length,
+    reported:n(function(x){return x.workflow==="通報"}),
+    repairing:n(function(x){return x.workflow==="維修"}),
+    awaiting:n(function(x){return x.workflow==="主管確認"}),
+    closed:n(function(x){return x.workflow==="已結案"}),
+    highOpen:n(function(x){return x.riskLevel==="高"&&x.status!=="已完成"})};
+}
+function sortedHazards(){return S.hazards.slice().sort(function(a,b){
+  return String(b.createdAt).localeCompare(String(a.createdAt))||b.id-a.id})}
+/* 篩選（台賬與電腦端共用） */
+var F={keyword:"",preset:"all",dateFrom:"",dateTo:"",riskLevel:"",status:"",workflow:"",department:"",category:""};
+function filterRange(){
+  function sod(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()}
+  function eod(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59,59,999).getTime()}
+  var now=new Date(),from;
+  if(F.preset==="today")return[sod(now),eod(now)];
+  if(F.preset==="7d"){from=new Date(now);from.setDate(now.getDate()-6);return[sod(from),eod(now)]}
+  if(F.preset==="30d"){from=new Date(now);from.setDate(now.getDate()-29);return[sod(from),eod(now)]}
+  if(F.preset==="custom"){
+    var a=F.dateFrom?new Date(F.dateFrom+"T00:00:00").getTime():null;
+    var b=F.dateTo?new Date(F.dateTo+"T23:59:59").getTime():null;
+    return[isNaN(a)?null:a,isNaN(b)?null:b];
+  }
+  return[null,null];
+}
+function filteredHazards(){
+  var r=filterRange(),kw=F.keyword.trim().toLowerCase();
+  return sortedHazards().filter(function(h){
+    var t=new Date(h.createdAt).getTime();
+    if(r[0]!=null&&t<r[0])return false;
+    if(r[1]!=null&&t>r[1])return false;
+    if(F.riskLevel&&h.riskLevel!==F.riskLevel)return false;
+    if(F.status&&h.status!==F.status)return false;
+    if(F.workflow&&h.workflow!==F.workflow)return false;
+    if(F.department&&h.department!==F.department)return false;
+    if(F.category&&h.category!==F.category)return false;
+    if(kw){
+      var hay=[h.title,h.description,h.suggestion,h.category,h.location,h.department,
+        h.reporter,h.assigneeName,h.supervisorName].join(" ").toLowerCase();
+      if(hay.indexOf(kw)<0)return false;
+    }
+    return true;
+  });
+}
+function filterBarHtml(){
+  var presets=[["all","全部"],["today","今天"],["7d","近7天"],["30d","近30天"],["custom","自訂日期"]];
+  var h='<div class="filters"><input type="search" id="f-keyword" placeholder="搜尋關鍵詞：隱患、地點、記錄人…" aria-label="關鍵詞查詢" value="'+esc(F.keyword)+'">';
+  h+='<div class="row" role="group" aria-label="日期範圍">'+presets.map(function(p){
+    return '<button type="button" class="pill" data-fpreset="'+p[0]+'" aria-pressed="'+(F.preset===p[0])+'">'+p[1]+'</button>'}).join("")+'</div>';
+  if(F.preset==="custom"){
+    h+='<div class="row"><label>起 <input type="date" id="f-from" value="'+esc(F.dateFrom)+'" style="width:auto"></label>'+
+       '<label>迄 <input type="date" id="f-to" value="'+esc(F.dateTo)+'" style="width:auto"></label></div>';
+  }
+  h+='<div class="row" role="group" aria-label="依流程分類篩選">'+
+     '<button type="button" class="pill" data-fwf="" aria-pressed="'+(F.workflow==="")+'">全部流程</button>'+
+     WORKFLOWS.map(function(w){return '<button type="button" class="pill" data-fwf="'+w+'" aria-pressed="'+(F.workflow===w)+'">'+WF_LABEL[w]+'</button>'}).join("")+'</div>';
+  h+='<div class="row"><select id="f-dept" aria-label="依科室單位篩選">'+deptOptions(F.department,"全部科室單位")+'</select>';
+  h+='<select id="f-risk" aria-label="依風險等級篩選"><option value="">全部風險</option>'+
+     RISKS.map(function(r){return '<option value="'+r+'"'+(F.riskLevel===r?" selected":"")+'>'+r+'風險</option>'}).join("")+'</select>';
+  h+='<select id="f-status" aria-label="依整改狀態篩選"><option value="">全部狀態</option>'+
+     STATUSES.map(function(s){return '<option value="'+s+'"'+(F.status===s?" selected":"")+'>'+s+'</option>'}).join("")+'</select>';
+  h+='<select id="f-cat" aria-label="依類別篩選"><option value="">全部類別</option>'+
+     CATEGORIES.map(function(c){return '<option value="'+c+'"'+(F.category===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select>';
+  h+='</div></div>';
+  return h;
+}
+function bindFilters(rerender){
+  var kw=$("f-keyword");
+  if(kw)kw.addEventListener("input",function(){F.keyword=kw.value;rerender(true)});
+  document.querySelectorAll("[data-fpreset]").forEach(function(b){
+    b.addEventListener("click",function(){F.preset=b.getAttribute("data-fpreset");rerender()})});
+  document.querySelectorAll("[data-fwf]").forEach(function(b){
+    b.addEventListener("click",function(){F.workflow=b.getAttribute("data-fwf");rerender()})});
+  [["f-from","dateFrom"],["f-to","dateTo"],["f-dept","department"],["f-risk","riskLevel"],
+   ["f-status","status"],["f-cat","category"]].forEach(function(pair){
+    var el=$(pair[0]);if(el)el.addEventListener("change",function(){F[pair[1]]=el.value;rerender()})});
+}
+function hazardRowHtml(h){
+  var thumb=(h.photoIds||[]).map(function(id){return S.photos[id]}).filter(Boolean)[0];
+  return '<button type="button" class="hrow" data-open-hazard="'+h.id+'" aria-label="查看隱患：'+esc(h.title)+'">'+
+    (thumb?'<img src="'+thumb+'" alt="">':'<span class="noimg">無照片</span>')+
+    '<span style="min-width:0;flex:1"><span style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'+
+    '<span class="t">'+esc(h.title)+'</span>'+riskChip(h.riskLevel)+'</span>'+
+    (h.description?'<span class="d">'+esc(h.description)+'</span>':"")+
+    '<span class="meta"><span>'+fmtDT(h.createdAt)+'</span>'+wfChip(h.workflow)+
+    (h.department?'<span>'+esc(h.department)+'</span>':"")+
+    (h.location?'<span>地點：'+esc(h.location)+'</span>':"")+
+    (h.assigneeName?'<span>維修：'+esc(personLabel(h.assigneeName,h.assigneeTitle))+'</span>':"")+
+    '</span></span></button>';
+}
+/* ================= 導覽 ================= */
+var view="home";
+function renderNav(){
+  $("tabbar").innerHTML=VIEWS.map(function(v){
+    return '<button type="button" data-go="'+v[0]+'"'+(view===v[0]?' aria-current="page"':"")+'>'+v[1]+'</button>'}).join("");
+  $("bottombar").innerHTML=VIEWS.map(function(v){
+    return '<button type="button" data-go="'+v[0]+'"'+(view===v[0]?' aria-current="page"':"")+'>'+v[1]+'<i></i></button>'}).join("");
+  document.querySelectorAll("[data-go]").forEach(function(b){
+    b.addEventListener("click",function(){go(b.getAttribute("data-go"))})});
+}
+function go(v){view=v;renderNav();render();window.scrollTo(0,0)}
+function render(){
+  var m=$("main");
+  if(view==="home")m.innerHTML=homeHtml(),bindHome();
+  else if(view==="capture")m.innerHTML=captureHtml(),bindCapture();
+  else if(view==="ledger")m.innerHTML=ledgerHtml(),bindLedger();
+  else if(view==="roster")m.innerHTML=rosterHtml(),bindRoster();
+  else if(view==="desktop")m.innerHTML=desktopHtml(),bindDesktop();
+  else m.innerHTML=settingsHtml(),bindSettings();
+  document.querySelectorAll("[data-open-hazard]").forEach(function(el){
+    el.addEventListener("click",function(){openDetail(Number(el.getAttribute("data-open-hazard")))})});
+}
+/* ================= 首頁 ================= */
+function homeHtml(){
+  var st=stats(),recent=sortedHazards().slice(0,5),cfg=aiCfg();
+  var h='<h2 class="sec">巡查台賬總覽</h2><p class="sub">資料存本機瀏覽器；'+
+    (cfg.key?"AI 已設定自備 Key，可拍照識別。":"尚未設定 AI Key，可先手工記錄，或到「設定・同步」填自己的免費 Key。")+'</p>';
+  h+='<div class="grid stats">'+
+    [["台賬總數",st.total,""],["通報待派修",st.reported,""],["維修中",st.repairing,""],
+     ["待主管確認",st.awaiting,""],["主管已確認結案",st.closed,""],["高風險未完成",st.highOpen,"alert"]]
+    .map(function(x){return '<div class="stat '+x[2]+'"><div class="l">'+x[0]+'</div><div class="n">'+x[1]+'</div></div>'}).join("")+'</div>';
+  h+='<div class="btnrow"><button type="button" class="btn primary big" data-go2="capture" style="flex:1;min-width:220px">拍照識別隱患</button>'+
+     '<button type="button" class="btn big" data-go2="ledger" style="flex:1;min-width:180px">查看隱患台賬</button></div>';
+  h+='<div class="grid g2" style="margin-top:14px">'+
+    '<div class="panel" style="margin:0"><h3>人員名冊</h3><p class="hint">目前 '+S.personnel.length+
+    ' 人。建立通報／維修／主管（含職稱）後，記錄與詳情可直接指派。</p>'+
+    '<div class="btnrow"><button type="button" class="btn" data-go2="roster">管理名冊</button></div></div>'+
+    '<div class="panel" style="margin:0"><h3>電腦下載與備份</h3><p class="hint">電腦端表格篩選、匯出 CSV／Excel、列印；JSON 備份與 Supabase 同步在設定頁。</p>'+
+    '<div class="btnrow"><button type="button" class="btn" data-go2="desktop">電腦下載</button>'+
+    '<button type="button" class="btn" data-go2="settings">設定・同步</button></div></div></div>';
+  h+='<h2 class="sec" style="margin-top:22px">最近記錄</h2>';
+  h+=recent.length?recent.map(hazardRowHtml).join(""):
+    '<div class="empty"><b>尚無記錄</b>巡查時拍下現場照片，AI 幫你列出隱患並保存到台賬；沒有 Key 也可手工補錄。</div>';
+  return h;
+}
+function bindHome(){
+  document.querySelectorAll("[data-go2]").forEach(function(b){
+    b.addEventListener("click",function(){go(b.getAttribute("data-go2"))})});
+}
+/* ================= 拍照識別與記錄 ================= */
+var draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
+  assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,error:"",msg:""};
+function captureHtml(){
+  var cfg=aiCfg(),checked=draft.items.filter(function(i){return i.checked}).length;
+  var h='<h2 class="sec">識別與記錄</h2><p class="sub">上傳現場照片（最多 '+MAX_PHOTOS+
+    ' 張），AI 列出可見隱患後逐條確認保存；無 Key 時直接手工補錄。</p>';
+  h+='<section aria-label="現場照片"><h3 style="margin:0 0 8px">現場照片 <span class="hint">'+draft.photos.length+"/"+MAX_PHOTOS+' 張</span></h3>';
+  if(!draft.photos.length){
+    h+='<button type="button" class="drop" id="btn-pick"><div style="font-size:34px" aria-hidden="true">◎</div>'+
+       '<div class="big-t">上傳現場照片</div><div class="hint">點此拍照或從相冊選圖，一次最多 '+MAX_PHOTOS+' 張；照片只存本機</div></button>';
+  }else{
+    h+='<div class="scanwrap"><div class="photos">'+draft.photos.map(function(p,i){
+      return '<div class="ph"><img src="'+p.dataUrl+'" alt="現場照片 '+(i+1)+'">'+
+        '<button type="button" data-rm-photo="'+p.key+'" aria-label="移除照片 '+(i+1)+'">×</button></div>'}).join("")+
+      (draft.photos.length<MAX_PHOTOS?'<button type="button" class="addph" id="btn-pick">＋ 補圖</button>':"")+
+      '</div>'+(draft.busy?'<div class="scanline" aria-hidden="true"></div>':"")+'</div>';
+  }
+  h+='</section>';
+  h+='<section class="grid g2" style="margin-top:16px" aria-label="記錄資訊">'+
+    '<label class="f"><span>科室單位</span>'+deptSelect("c-dept",draft.department)+'</label>'+
+    '<label class="f"><span>地點／區域</span><input type="text" id="c-location" placeholder="例如：機電大樓 B1 配電室" value="'+esc(draft.location)+'"></label>'+
+    '<label class="f"><span>通報人（名冊）</span><select id="c-reporter" aria-label="通報人">'+
+      personOptions("canReport",draft.reporter,draft.reporterTitle,"未選擇（可下方自填姓名）")+'</select>'+
+      '<input type="text" id="c-reporter-name" placeholder="或自填通報人姓名" value="'+esc(draft.reporter)+'" style="margin-top:8px">'+
+      (draft.reporterTitle?'<span class="hint">職稱：'+esc(draft.reporterTitle)+'</span>':"")+'</label>'+
+    '<div class="grid" style="gap:12px">'+
+      '<label class="f"><span>維修負責人（名冊，可後指派）</span><select id="c-assignee" aria-label="維修負責人">'+
+        personOptions("canRepair",draft.assignee.name,draft.assignee.title,"先通報，之後再指派維修")+'</select></label>'+
+      '<label class="f"><span>主管確認人（名冊，可後指派）</span><select id="c-supervisor" aria-label="主管確認人">'+
+        personOptions("canConfirm",draft.supervisor.name,draft.supervisor.title,"未指派主管")+'</select></label>'+
+    '</div>';
+  if(!S.personnel.length)
+    h+='<button type="button" class="btn" id="c-go-roster" style="justify-content:flex-start">名冊尚無人員：先建立通報／維修／主管（含職稱），之後就能直接指派</button>';
+  h+='<label class="f"><span>補充說明（給 AI 參考，可不填）</span><input type="text" id="c-note" placeholder="例如：施工中區域、剛完成檢修" value="'+esc(draft.note)+'"></label></section>';
+  if(cfg.key){
+    h+='<button type="button" class="btn ink big" id="btn-identify" style="margin-top:16px" '+
+      (!draft.photos.length||draft.busy?"disabled":"")+'>'+
+      (draft.busy?"正在識別隱患…":(draft.items.some(function(i){return i.source==="ai"})?"重新識別":"開始識別"))+'</button>'+
+      (draft.busy?'<p class="hint" style="text-align:center" role="status">AI 正在檢視 '+draft.photos.length+' 張照片，列出可見隱患，通常十幾秒內完成</p>':"");
+  }else{
+    h+='<div class="panel" style="margin-top:16px"><h3>尚未設定 AI Key</h3>'+
+       '<p class="hint">本公版不內建任何 Key。填入你自己的免費 Key（只存本機）即可拍照識別；不填也能在下方手工補錄，台賬與流程照常使用。</p>'+
+       '<div class="btnrow"><button type="button" class="btn primary" id="c-go-settings">到設定頁填免費 Key</button></div></div>';
+  }
+  if(draft.error)h+='<p class="msg err on" role="alert">'+esc(draft.error)+'</p>';
+  if(draft.summary&&!draft.busy)
+    h+='<div class="panel" style="margin-top:14px"><h3>現場概況</h3><p>'+esc(draft.summary)+'</p>'+
+       '<p class="hint">AI 識別結果可能有誤，請逐條確認、修改後再勾選保存。</p></div>';
+  h+='<section style="margin-top:18px" aria-label="隱患條目"><h3 style="margin:0 0 10px">隱患條目 '+
+     '<span class="hint">已勾選 '+checked+"/"+draft.items.length+' 條</span></h3>';
+  h+=draft.items.length?draft.items.map(itemHtml).join(""):
+     '<div class="empty">上傳照片後點「開始識別」，或直接手工補錄一條隱患。</div>';
+  h+='<button type="button" class="btn big" id="btn-manual" style="border-style:dashed;margin-top:4px">＋ 手工補錄一條</button></section>';
+  if(draft.msg)h+='<p class="msg warn on" role="alert">'+esc(draft.msg)+'</p>';
+  h+='<button type="button" class="btn primary big" id="btn-save" style="margin-top:16px">保存隱患'+
+     (checked?"（"+checked+" 條）":"")+'</button>';
+  return h;
+}
+function itemHtml(it){
+  return '<div class="item'+(it.checked?"":" off")+'" data-item="'+it.key+'">'+
+    '<div class="head"><label><input type="checkbox" data-it="checked" '+(it.checked?"checked":"")+'>保存</label>'+
+    (it.source==="ai"?'<span class="chip ai">AI識別'+(it.confidence?"・把握"+esc(it.confidence):"")+'</span>'
+                     :'<span class="chip manual">手工補錄</span>')+
+    '<span style="flex:1"></span><button type="button" class="btn" data-rm-item="'+it.key+'" aria-label="移除條目">刪除</button></div>'+
+    '<label class="f" style="margin-top:8px"><span>隱患名稱</span><input type="text" data-it="title" placeholder="例如：配電箱前堆放雜物" value="'+esc(it.title)+'"></label>'+
+    '<div class="grid g2" style="margin-top:10px">'+
+      '<label class="f"><span>類別</span><select data-it="category">'+CATEGORIES.map(function(c){
+        return '<option value="'+c+'"'+(it.category===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select></label>'+
+      '<div><span style="font-size:13.5px;font-weight:700;display:block;margin-bottom:5px">風險等級</span>'+
+      '<div class="riskseg" role="group" aria-label="風險等級">'+RISKS.map(function(r){
+        var cls=r==="高"?"r-high":r==="中"?"r-mid":"r-low";
+        return '<button type="button" class="'+cls+'" data-it-risk="'+r+'" aria-pressed="'+(it.riskLevel===r)+'">'+r+'</button>'}).join("")+
+      '</div></div></div>'+
+    '<label class="f" style="margin-top:10px"><span>隱患描述</span><textarea data-it="description" rows="2" placeholder="什麼東西、在哪裡、問題是什麼">'+esc(it.description)+'</textarea></label>'+
+    '<label class="f" style="margin-top:10px"><span>整改建議</span><textarea data-it="suggestion" rows="2" placeholder="具體怎麼改、誰來改">'+esc(it.suggestion)+'</textarea></label>'+
+  '</div>';
+}
+function syncCaptureForm(){
+  draft.department=val("c-dept");draft.location=val("c-location");
+  draft.reporter=val("c-reporter-name")||draft.reporter;draft.note=val("c-note");
+}
+function bindCapture(){
+  var pick=$("btn-pick");
+  if(pick)pick.addEventListener("click",function(){$("photo-input").click()});
+  document.querySelectorAll("[data-rm-photo]").forEach(function(b){
+    b.addEventListener("click",function(){syncCaptureForm();
+      draft.photos=draft.photos.filter(function(p){return p.key!==b.getAttribute("data-rm-photo")});render()})});
+  var gr=$("c-go-roster");if(gr)gr.addEventListener("click",function(){syncCaptureForm();go("roster")});
+  var gs=$("c-go-settings");if(gs)gs.addEventListener("click",function(){syncCaptureForm();go("settings")});
+  [["c-reporter",function(p){draft.reporter=p.name;draft.reporterTitle=p.title}],
+   ["c-assignee",function(p){draft.assignee=p}],
+   ["c-supervisor",function(p){draft.supervisor=p}]].forEach(function(pair){
+    var el=$(pair[0]);if(el)el.addEventListener("change",function(){
+      syncCaptureForm();pair[1](decodePerson(el.value));render()})});
+  var rn=$("c-reporter-name");
+  if(rn)rn.addEventListener("input",function(){draft.reporter=rn.value;draft.reporterTitle=""});
+  var idb=$("btn-identify");if(idb)idb.addEventListener("click",identify);
+  $("btn-manual").addEventListener("click",function(){syncCaptureForm();
+    draft.items.push({key:uid(),title:"",description:"",category:"其他",riskLevel:"中",
+      suggestion:"",source:"manual",checked:true});render()});
+  document.querySelectorAll("[data-item]").forEach(function(box){
+    var it=draft.items.find(function(x){return x.key===box.getAttribute("data-item")});
+    if(!it)return;
+    box.querySelectorAll("[data-it]").forEach(function(el){
+      el.addEventListener("input",function(){
+        var f=el.getAttribute("data-it");
+        it[f]=f==="checked"?el.checked:el.value;
+        if(f==="checked"){syncCaptureForm();render()}
+      })});
+    box.querySelectorAll("[data-it-risk]").forEach(function(b){
+      b.addEventListener("click",function(){syncCaptureForm();
+        it.riskLevel=b.getAttribute("data-it-risk");render()})});
+    var rm=box.querySelector("[data-rm-item]");
+    if(rm)rm.addEventListener("click",function(){syncCaptureForm();
+      draft.items=draft.items.filter(function(x){return x.key!==it.key});render()});
+  });
+  $("btn-save").addEventListener("click",saveDraft);
+}
+function processPhoto(file){
+  return new Promise(function(resolve,reject){
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      try{
+        var scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+        var c=document.createElement("canvas");
+        c.width=Math.max(1,Math.round(img.naturalWidth*scale));
+        c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        URL.revokeObjectURL(url);
+        resolve({key:uid(),dataUrl:c.toDataURL("image/jpeg",0.85)});
+      }catch(e){URL.revokeObjectURL(url);reject(new Error("照片處理失敗，請再試一次"))}
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("無法讀取這張照片，請改用 JPG 或 PNG"))};
+    img.src=url;
+  });
+}
+/* AI 識別：使用者自備 Key，瀏覽器直連服務商；無 Key 不呼叫 */
+function aiPrompt(){
+  var ctx=[draft.location?"拍攝地點："+draft.location:"",
+           draft.department?"科室單位："+draft.department:"",
+           draft.note?"現場人員補充："+draft.note:""].filter(Boolean).join("\n");
+  return "你是一位資深職業安全衛生稽核員，熟悉台灣職安法規與醫院、廠房、施工現場的常見危害。\n"+
+    "請仔細檢視這些現場照片，找出照片中實際可見的職業安全衛生隱患。\n"+(ctx?ctx+"\n":"")+
+    "要求：\n1. 只列照片中看得到的問題，不要臆測畫面外的狀況；看不清楚的不要硬湊。\n"+
+    "2. 每條隱患寫清楚：名稱、具體描述（什麼東西、在畫面什麼位置、問題在哪）、類別、風險等級、具體可執行的整改建議、你的把握程度。\n"+
+    "3. 類別只能是："+CATEGORIES.join("、")+"。風險等級與把握程度只能是：高、中、低。\n"+
+    "4. 風險判準：高＝可能立即造成重傷或火災觸電等嚴重事故；中＝可能造成受傷或違規，需限期改善；低＝輕微缺失或管理面改善事項。\n"+
+    "5. 同一問題在多張照片出現時合併為一條，描述中註明。\n"+
+    "6. 若沒有明顯隱患，hazards 回空陣列，並在 summary 說明你看到的現場狀況。\n"+
+    "7. summary 用一兩句話概述現場整體狀況。全部使用繁體中文。\n"+
+    '只回傳 JSON，不要其他文字，格式：{"summary":"…","hazards":[{"title":"…","description":"…","category":"…","riskLevel":"高","suggestion":"…","confidence":"中"}]}';
+}
+function parseAiJson(text){
+  var t=String(text||"").trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+  var a=t.indexOf("{"),b=t.lastIndexOf("}");
+  if(a<0||b<a)throw new Error("AI 回傳格式無法解析，請再識別一次或手工補錄");
+  var d=JSON.parse(t.slice(a,b+1));
+  var hazards=Array.isArray(d.hazards)?d.hazards:[];
+  return{summary:String(d.summary||""),hazards:hazards.map(function(h){
+    return{key:uid(),title:String(h.title||"").slice(0,120),
+      description:String(h.description||"").slice(0,1000),
+      category:CATEGORIES.indexOf(h.category)>=0?h.category:"其他",
+      riskLevel:RISKS.indexOf(h.riskLevel)>=0?h.riskLevel:"中",
+      suggestion:String(h.suggestion||"").slice(0,1000),
+      confidence:RISKS.indexOf(h.confidence)>=0?h.confidence:"中",
+      source:"ai",checked:true}}).filter(function(h){return h.title})};
+}
+async function identify(){
+  syncCaptureForm();
+  var cfg=aiCfg();
+  if(!cfg.key){draft.error="尚未設定 AI Key：請到「設定・同步」填自己的免費 Key，或手工補錄。";render();return}
+  if(!draft.photos.length)return;
+  draft.busy=true;draft.error="";render();
+  try{
+    var text="";
+    if(cfg.provider==="openai"){
+      var content=[{type:"text",text:aiPrompt()}].concat(draft.photos.map(function(p){
+        return{type:"image_url",image_url:{url:p.dataUrl}}}));
+      var r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},
+        body:JSON.stringify({model:cfg.model||"gpt-4o-mini",
+          messages:[{role:"user",content:content}]})});
+      var j=await r.json().catch(function(){return{}});
+      if(!r.ok)throw new Error((j.error&&j.error.message)||("AI 服務回應錯誤（HTTP "+r.status+"）"));
+      text=j.choices&&j.choices[0]&&j.choices[0].message?j.choices[0].message.content:"";
+    }else{
+      var parts=[{text:aiPrompt()}].concat(draft.photos.map(function(p){
+        return{inline_data:{mime_type:"image/jpeg",data:p.dataUrl.split(",")[1]||""}}}));
+      var model=cfg.model||"gemini-2.0-flash";
+      var r2=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+
+        encodeURIComponent(model)+":generateContent",{method:"POST",
+        headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},
+        body:JSON.stringify({contents:[{parts:parts}],
+          generationConfig:{responseMimeType:"application/json"}})});
+      var j2=await r2.json().catch(function(){return{}});
+      if(!r2.ok)throw new Error((j2.error&&j2.error.message)||("AI 服務回應錯誤（HTTP "+r2.status+"）"));
+      var cand=j2.candidates&&j2.candidates[0];
+      text=cand&&cand.content&&cand.content.parts?
+        cand.content.parts.map(function(p){return p.text||""}).join(""):"";
+    }
+    var out=parseAiJson(text);
+    draft.summary=out.summary;
+    draft.items=out.hazards.concat(draft.items.filter(function(i){return i.source==="manual"}));
+    if(!out.hazards.length)toast("AI 未發現明顯隱患，可手工補錄");
+  }catch(e){
+    draft.error="識別失敗："+(e&&e.message?e.message:e)+"。請確認 Key、模型名稱與網路，或改手工補錄。";
+  }finally{draft.busy=false;render()}
+}
+function saveDraft(){
+  syncCaptureForm();
+  var items=draft.items.filter(function(i){return i.checked});
+  if(!items.length){draft.msg="請至少勾選或補錄一條隱患再保存。";render();return}
+  var bad=items.find(function(i){return !i.title.trim()});
+  if(bad){draft.msg="有勾選條目尚未填寫隱患名稱，請補齊後再保存。";render();return}
+  var photoIds=draft.photos.map(function(p){var id="ph-"+p.key;S.photos[id]=p.dataUrl;return id});
+  var now=new Date().toISOString(),batchId="b-"+uid();
+  items.forEach(function(it){
+    S.hazards.push({id:S.nextId++,batchId:batchId,title:it.title.trim(),
+      description:it.description.trim(),category:it.category,riskLevel:it.riskLevel,
+      suggestion:it.suggestion.trim(),source:it.source,
+      status:draft.assignee.name?"整改中":"待整改",
+      workflow:draft.assignee.name?"維修":"通報",
+      department:draft.department,location:draft.location.trim(),
+      reporter:draft.reporter.trim(),reporterTitle:draft.reporterTitle,
+      assigneeName:draft.assignee.name,assigneeTitle:draft.assignee.title,
+      supervisorName:draft.supervisor.name,supervisorTitle:draft.supervisor.title,
+      confirmedAt:null,note:draft.note.trim(),photoIds:photoIds.slice(),
+      createdAt:now,updatedAt:now});
+  });
+  if(!saveState()){
+    /* 空間不足時回滾，避免畫面與本機不一致 */
+    S.hazards=S.hazards.slice(0,S.hazards.length-items.length);
+    photoIds.forEach(function(id){delete S.photos[id]});
+    draft.msg="本機儲存空間不足，未保存。請先匯出 JSON 備份、刪除舊記錄或減少照片後再試。";
+    render();return;
+  }
+  var n=items.length;
+  draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
+    assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,error:"",msg:""};
+  toast("已保存 "+n+" 條隱患到台賬");
+  go("ledger");
+}
+/* ================= 台賬 ================= */
+function ledgerHtml(){
+  var rows=filteredHazards(),groups=[];
+  rows.forEach(function(h){var label=fmtDay(h.createdAt);
+    var g=groups.find(function(x){return x.label===label});
+    if(!g){g={label:label,rows:[]};groups.push(g)}g.rows.push(h)});
+  var h='<h2 class="sec">隱患台賬</h2><p class="sub">通報 → 維修 → 主管確認；點任一條查看照片、指派人員或更新流程。'+
+    '跨裝置查看請先在「設定・同步」設定 Supabase，或匯出 JSON 帶到另一台裝置匯入。</p>';
+  h+='<div class="panel">'+filterBarHtml()+'</div>';
+  h+='<p class="hint" role="status">共 '+rows.length+' 條（時間倒序）</p>';
+  if(!rows.length)
+    h+='<div class="empty"><b>'+(S.hazards.length?"查無符合條件的隱患":"台賬尚無記錄")+'</b>'+
+       (S.hazards.length?"調整關鍵詞或日期，或清除篩選再看。":"到「拍照識別」上傳照片或手工補錄第一條。")+
+       '<div class="btnrow" style="justify-content:center"><button type="button" class="btn" id="btn-clear-f">清除篩選</button></div></div>';
+  groups.forEach(function(g){
+    h+='<section aria-label="'+esc(g.label)+'"><h3 class="dayh">'+esc(g.label)+'</h3>'+
+       g.rows.map(hazardRowHtml).join("")+'</section>'});
+  return h;
+}
+function bindLedger(){
+  bindFilters(function(keepFocus){
+    var pos=null,kw=$("f-keyword");
+    if(keepFocus&&kw)pos=kw.selectionStart;
+    render();
+    if(keepFocus){var k2=$("f-keyword");if(k2){k2.focus();try{k2.setSelectionRange(pos,pos)}catch(e){}}}
+  });
+  var c=$("btn-clear-f");
+  if(c)c.addEventListener("click",function(){
+    F={keyword:"",preset:"all",dateFrom:"",dateTo:"",riskLevel:"",status:"",workflow:"",department:"",category:""};render()});
+}
+/* ================= 詳情（流程分類／指派／編輯／刪除） ================= */
+var detailId=null,detailEditing=false,detailConfirmDelete=false;
+function findHazard(id){return S.hazards.find(function(h){return h.id===id})}
+function openDetail(id){detailId=id;detailEditing=false;detailConfirmDelete=false;renderDetail()}
+function closeDetail(){detailId=null;$("modal").classList.remove("on");render()}
+function updateHazard(h,patch){
+  Object.assign(h,patch);
+  h.status=STATUS_BY_WF[h.workflow]||h.status;
+  h.confirmedAt=h.workflow==="已結案"?(h.confirmedAt||new Date().toISOString()):null;
+  h.updatedAt=new Date().toISOString();
+  /* 科室／地點為同批照片共用，一併更新同批條目（比照私人版） */
+  if(patch.department!==undefined||patch.location!==undefined)
+    S.hazards.forEach(function(x){if(x.batchId===h.batchId&&x.id!==h.id){
+      if(patch.department!==undefined)x.department=patch.department;
+      if(patch.location!==undefined)x.location=patch.location;
+      x.updatedAt=h.updatedAt}});
+  saveState();
+}
+function renderDetail(){
+  var h=findHazard(detailId);
+  if(!h){$("modal").classList.remove("on");return}
+  var photos=(h.photoIds||[]).map(function(id){return S.photos[id]}).filter(Boolean);
+  var s='<div class="shead"><h3>'+esc(h.title)+'</h3>'+
+    (!detailEditing?'<button type="button" class="btn" id="d-edit">編輯</button>':"")+
+    '<button type="button" class="btn" id="d-close" aria-label="關閉詳情">×</button></div>';
+  if(photos.length)s+='<div class="gal">'+photos.map(function(u,i){
+    return '<img src="'+u+'" alt="現場照片 '+(i+1)+'">'}).join("")+'</div>';
+  s+='<p style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;color:var(--dim);font-size:13.5px">'+
+     riskChip(h.riskLevel)+wfChip(h.workflow)+'<span>'+esc(h.category)+'</span><span>'+fmtDT(h.createdAt)+'</span>'+
+     '<span>'+(h.source==="ai"?"AI識別":"手工補錄")+'</span>'+
+     (h.reporter?'<span>通報人：'+esc(personLabel(h.reporter,h.reporterTitle))+'</span>':"")+'</p>';
+  if(!detailEditing){
+    if(h.department||h.location)
+      s+='<p>地點：'+esc([h.department,h.location].filter(Boolean).join("・"))+'</p>';
+    s+='<dl class="trio">'+
+      '<div><dt>通報</dt><dd>'+esc(personLabel(h.reporter,h.reporterTitle))+'</dd></div>'+
+      '<div><dt>維修負責人</dt><dd>'+esc(personLabel(h.assigneeName,h.assigneeTitle))+'</dd></div>'+
+      '<div><dt>主管確認</dt><dd>'+esc(personLabel(h.supervisorName,h.supervisorTitle))+
+      (h.confirmedAt?'<span style="display:block;font-size:12px;color:var(--low)">已於 '+fmtDT(h.confirmedAt)+' 確認結案</span>':"")+
+      '</dd></div></dl>';
+    if(h.description)s+='<h4>隱患描述</h4><p style="white-space:pre-wrap">'+esc(h.description)+'</p>';
+    if(h.suggestion)s+='<h4>整改建議</h4><p style="white-space:pre-wrap">'+esc(h.suggestion)+'</p>';
+    if(h.note)s+='<h4>現場補充</h4><p style="white-space:pre-wrap">'+esc(h.note)+'</p>';
+    s+='<h4>處理流程：通報 → 維修 → 主管確認</h4><div class="wfgrid" role="group" aria-label="處理流程分類">'+
+       WORKFLOWS.map(function(w){return '<button type="button" data-d-wf="'+w+'" aria-pressed="'+(h.workflow===w)+'">'+WF_LABEL[w]+'</button>'}).join("")+'</div>';
+    s+='<div class="grid g2" style="margin-top:14px">'+
+      '<label class="f"><span>維修負責人（名冊）</span><select id="d-assignee" aria-label="維修負責人">'+
+        personOptions("canRepair",h.assigneeName,h.assigneeTitle,"未指派（先到名冊建立維修人員）")+'</select></label>'+
+      '<label class="f"><span>主管確認人（名冊）</span><select id="d-supervisor" aria-label="主管確認人">'+
+        personOptions("canConfirm",h.supervisorName,h.supervisorTitle,"未指派（先到名冊建立主管）")+'</select></label></div>';
+  }else{
+    s+='<div class="grid" style="margin-top:10px">'+
+      '<label class="f"><span>隱患名稱</span><input type="text" id="d-title" value="'+esc(h.title)+'"></label>'+
+      '<div class="grid g2"><label class="f"><span>類別</span><select id="d-cat">'+CATEGORIES.map(function(c){
+        return '<option value="'+c+'"'+(h.category===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select></label>'+
+      '<label class="f"><span>風險等級</span><select id="d-risk">'+RISKS.map(function(r){
+        return '<option value="'+r+'"'+(h.riskLevel===r?" selected":"")+'>'+r+'風險</option>'}).join("")+'</select></label></div>'+
+      '<label class="f"><span>科室單位（同批照片共用）</span>'+deptSelect("d-dept",h.department)+'</label>'+
+      '<label class="f"><span>地點（同批照片共用）</span><input type="text" id="d-location" value="'+esc(h.location)+'"></label>'+
+      '<label class="f"><span>隱患描述</span><textarea id="d-desc" rows="3">'+esc(h.description)+'</textarea></label>'+
+      '<label class="f"><span>整改建議</span><textarea id="d-sugg" rows="3">'+esc(h.suggestion)+'</textarea></label>'+
+      '<div class="btnrow"><button type="button" class="btn primary" id="d-save" style="flex:1">保存修改</button>'+
+      '<button type="button" class="btn" id="d-cancel">取消</button></div></div>';
+  }
+  s+='<div style="border-top:1px solid var(--border);margin-top:18px;padding-top:12px">';
+  if(!detailConfirmDelete)
+    s+='<button type="button" class="btn danger" id="d-del">刪除這條隱患</button>';
+  else
+    s+='<p style="font-weight:800">確定刪除？照片若無其他條目共用會一併清除。</p>'+
+       '<div class="btnrow"><button type="button" class="btn danger" id="d-del-yes">確定刪除</button>'+
+       '<button type="button" class="btn" id="d-del-no">取消</button></div>';
+  s+='</div>';
+  $("sheet").innerHTML=s;
+  $("modal").classList.add("on");
+  $("d-close").addEventListener("click",closeDetail);
+  var ed=$("d-edit");if(ed)ed.addEventListener("click",function(){detailEditing=true;renderDetail()});
+  document.querySelectorAll("[data-d-wf]").forEach(function(b){
+    b.addEventListener("click",function(){
+      updateHazard(h,{workflow:b.getAttribute("data-d-wf")});
+      toast("流程已更新："+WF_LABEL[h.workflow]);renderDetail()})});
+  var as=$("d-assignee");
+  if(as)as.addEventListener("change",function(){var p=decodePerson(as.value);
+    updateHazard(h,{assigneeName:p.name,assigneeTitle:p.title,
+      workflow:p.name&&h.workflow==="通報"?"維修":h.workflow});
+    toast(p.name?"維修負責人："+personLabel(p.name,p.title):"已取消指派維修");renderDetail()});
+  var su=$("d-supervisor");
+  if(su)su.addEventListener("change",function(){var p=decodePerson(su.value);
+    updateHazard(h,{supervisorName:p.name,supervisorTitle:p.title});
+    toast(p.name?"主管確認人："+personLabel(p.name,p.title):"已取消指派主管");renderDetail()});
+  var sv=$("d-save");
+  if(sv)sv.addEventListener("click",function(){
+    if(!val("d-title").trim()){toast("請填寫隱患名稱");return}
+    updateHazard(h,{title:val("d-title").trim(),category:val("d-cat"),riskLevel:val("d-risk"),
+      department:val("d-dept"),location:val("d-location").trim(),
+      description:val("d-desc").trim(),suggestion:val("d-sugg").trim()});
+    detailEditing=false;toast("已更新這條隱患");renderDetail()});
+  var ca=$("d-cancel");if(ca)ca.addEventListener("click",function(){detailEditing=false;renderDetail()});
+  var del=$("d-del");if(del)del.addEventListener("click",function(){detailConfirmDelete=true;renderDetail()});
+  var dn=$("d-del-no");if(dn)dn.addEventListener("click",function(){detailConfirmDelete=false;renderDetail()});
+  var dy=$("d-del-yes");
+  if(dy)dy.addEventListener("click",function(){
+    var photoIds=(h.photoIds||[]).slice();
+    S.hazards=S.hazards.filter(function(x){return x.id!==h.id});
+    photoIds.forEach(function(id){
+      if(!S.hazards.some(function(x){return (x.photoIds||[]).indexOf(id)>=0}))delete S.photos[id]});
+    saveState();toast("已刪除這條隱患");closeDetail()});
+}
+/* ================= 人員名冊（含職稱） ================= */
+var roster={keyword:"",department:"",role:"",form:null,error:"",confirmDeleteId:null};
+function blankPerson(){return{id:null,name:"",title:"",department:"",extension:"",
+  canReport:true,canRepair:false,canConfirm:false,active:true}}
+function rosterRows(){
+  var kw=roster.keyword.trim().toLowerCase();
+  return S.personnel.filter(function(p){
+    if(roster.department&&p.department!==roster.department)return false;
+    if(roster.role&&!p[roster.role])return false;
+    if(kw&&[p.name,p.title,p.department].join(" ").toLowerCase().indexOf(kw)<0)return false;
+    return true;
+  }).sort(function(a,b){return (a.department+a.name).localeCompare(b.department+b.name,"zh-Hant")});
+}
+function rosterHtml(){
+  var rows=rosterRows(),f=roster.form;
+  var h='<h2 class="sec">人員名冊</h2><p class="sub">建立各科室人員與職稱（主任、護理長…），並標記可擔任通報、維修或主管確認；拍照記錄與隱患詳情即可直接指派。名冊只存本機。</p>';
+  h+='<div class="btnrow" style="margin:0 0 14px"><button type="button" class="btn primary" id="r-new">＋ 新增人員</button>'+
+     '<span class="hint" role="status">共 '+rows.length+' 人</span></div>';
+  h+='<div class="grid g2"><input type="search" id="r-kw" placeholder="搜尋姓名、職稱或科室…" aria-label="搜尋名冊" value="'+esc(roster.keyword)+'">'+
+     deptSelect("r-dept",roster.department,"全部科室單位")+'</div>';
+  h+='<div class="filters"><div class="row" role="group" aria-label="依角色篩選名冊">'+
+     [["","全部角色"],["canReport","通報人員"],["canRepair","維修人員"],["canConfirm","主管確認"]]
+     .map(function(x){return '<button type="button" class="pill" data-r-role="'+x[0]+'" aria-pressed="'+(roster.role===x[0])+'">'+x[1]+'</button>'}).join("")+'</div></div>';
+  if(f){
+    h+='<section class="panel" style="border:2px solid var(--accent);margin-top:14px" aria-label="'+(f.id?"編輯人員":"新增人員")+'">'+
+      '<h3>'+(f.id?"編輯人員":"新增人員")+'</h3><div class="grid g2">'+
+      '<label class="f"><span>姓名 *</span><input type="text" id="r-name" placeholder="姓名" value="'+esc(f.name)+'"></label>'+
+      '<label class="f"><span>職稱</span><input type="text" id="r-title" list="title-list" placeholder="主任、護理長、組長…" value="'+esc(f.title)+'">'+
+      '<datalist id="title-list">'+TITLE_SUGGESTIONS.map(function(t){return '<option value="'+t+'">'}).join("")+'</datalist></label>'+
+      '<label class="f"><span>科室單位</span>'+deptSelect("r-pdept",f.department)+'</label>'+
+      '<label class="f"><span>分機／聯絡方式</span><input type="text" id="r-ext" placeholder="例如：分機 1234" value="'+esc(f.extension)+'"></label>'+
+      '</div><p style="font-weight:700;margin:14px 0 6px">可擔任角色（可複選）</p><div class="roles">'+
+      [["canReport","通報"],["canRepair","維修"],["canConfirm","主管確認"]].map(function(x){
+        return '<label class="'+(f[x[0]]?"on":"")+'"><input type="checkbox" data-r-flag="'+x[0]+'" '+(f[x[0]]?"checked":"")+'>'+x[1]+'</label>'}).join("")+
+      '</div><label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700;cursor:pointer">'+
+      '<input type="checkbox" id="r-active" '+(f.active?"checked":"")+'>啟用（停用後不出現在指派選單）</label>';
+    if(roster.error)h+='<p class="msg err on" role="alert">'+esc(roster.error)+'</p>';
+    h+='<div class="btnrow"><button type="button" class="btn primary" id="r-save" style="flex:1">'+
+       (f.id?"保存修改":"加入名冊")+'</button><button type="button" class="btn" id="r-cancel">取消</button></div></section>';
+  }
+  h+='<div style="margin-top:14px">';
+  if(!rows.length)h+='<div class="empty"><b>'+(S.personnel.length?"查無符合條件的人員":"名冊尚無人員")+'</b>'+
+    (S.personnel.length?"調整關鍵詞或篩選再看。":"先新增通報、維修與主管（含職稱），記錄時就能直接指派。")+'</div>';
+  rows.forEach(function(p){
+    var badges=[p.canReport?"通報":"",p.canRepair?"維修":"",p.canConfirm?"主管確認":""].filter(Boolean);
+    h+='<div class="person"><div style="flex:1;min-width:0"><span class="nm">'+esc(personLabel(p.name,p.title))+'</span>'+
+      (p.active?"":' <span class="chip manual">已停用</span>')+
+      '<div class="hint">'+esc([p.department,p.extension].filter(Boolean).join("・")||"未填科室")+'</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+badges.map(function(b){
+        return '<span class="chip ai">'+b+'</span>'}).join("")+'</div></div>';
+    if(roster.confirmDeleteId===p.id)
+      h+='<div><p style="font-weight:800;margin:0 0 6px">確定刪除？</p>'+
+         '<button type="button" class="btn danger" data-r-del-yes="'+p.id+'">確定刪除</button> '+
+         '<button type="button" class="btn" data-r-del-no="1">取消</button></div>';
+    else
+      h+='<button type="button" class="btn" data-r-edit="'+p.id+'">編輯</button>'+
+         '<button type="button" class="btn danger" data-r-del="'+p.id+'">刪除</button>';
+    h+='</div>';
+  });
+  h+='</div>';
+  return h;
+}
+function syncPersonForm(){
+  if(!roster.form)return;
+  roster.form.name=val("r-name");roster.form.title=val("r-title");
+  roster.form.department=val("r-pdept");roster.form.extension=val("r-ext");
+  var a=$("r-active");if(a)roster.form.active=a.checked;
+}
+function bindRoster(){
+  $("r-new").addEventListener("click",function(){roster.form=blankPerson();roster.error="";render()});
+  var kw=$("r-kw");
+  kw.addEventListener("input",function(){roster.keyword=kw.value;
+    var pos=kw.selectionStart;render();var k2=$("r-kw");k2.focus();
+    try{k2.setSelectionRange(pos,pos)}catch(e){}});
+  $("r-dept").addEventListener("change",function(){roster.department=this.value;render()});
+  document.querySelectorAll("[data-r-role]").forEach(function(b){
+    b.addEventListener("click",function(){roster.role=b.getAttribute("data-r-role");render()})});
+  document.querySelectorAll("[data-r-flag]").forEach(function(c){
+    c.addEventListener("change",function(){syncPersonForm();
+      roster.form[c.getAttribute("data-r-flag")]=c.checked;render()})});
+  var sv=$("r-save");
+  if(sv)sv.addEventListener("click",function(){
+    syncPersonForm();var f=roster.form;
+    if(!f.name.trim()){roster.error="請填寫姓名";render();return}
+    if(!f.canReport&&!f.canRepair&&!f.canConfirm){
+      roster.error="請至少勾選一個角色：通報、維修或主管確認";render();return}
+    f.name=f.name.trim();f.title=f.title.trim();f.extension=f.extension.trim();
+    if(f.id){
+      var i=S.personnel.findIndex(function(p){return p.id===f.id});
+      if(i>=0)S.personnel[i]=Object.assign({},f);
+      toast("已更新 "+f.name+" 的名冊資料");
+    }else{
+      f.id=S.nextPersonId++;S.personnel.push(Object.assign({},f));
+      toast("已將 "+f.name+" 加入名冊");
+    }
+    roster.form=null;roster.error="";saveState();render()});
+  var ca=$("r-cancel");
+  if(ca)ca.addEventListener("click",function(){roster.form=null;roster.error="";render()});
+  document.querySelectorAll("[data-r-edit]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var p=S.personnel.find(function(x){return x.id===Number(b.getAttribute("data-r-edit"))});
+      if(p){roster.form=Object.assign({},p);roster.error="";render();window.scrollTo(0,0)}})});
+  document.querySelectorAll("[data-r-del]").forEach(function(b){
+    b.addEventListener("click",function(){
+      roster.confirmDeleteId=Number(b.getAttribute("data-r-del"));render()})});
+  document.querySelectorAll("[data-r-del-no]").forEach(function(b){
+    b.addEventListener("click",function(){roster.confirmDeleteId=null;render()})});
+  document.querySelectorAll("[data-r-del-yes]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var id=Number(b.getAttribute("data-r-del-yes"));
+      S.personnel=S.personnel.filter(function(p){return p.id!==id});
+      roster.confirmDeleteId=null;saveState();toast("已從名冊刪除");render()})});
+}
+/* ================= 電腦端台賬下載（CSV／Excel／列印） ================= */
+var EXPORT_HEADERS=["編號","記錄時間","隱患名稱","隱患描述","類別","風險等級","整改建議","狀態",
+  "流程分類","科室單位","地點","通報人","通報人職稱","維修負責人","維修負責人職稱",
+  "主管確認人","主管確認人職稱","主管確認時間","來源","照片數"];
+function exportRows(rows){return rows.map(function(h){return[
+  String(h.id),fmtDT(h.createdAt),h.title,h.description,h.category,h.riskLevel,h.suggestion,
+  h.status,WF_LABEL[h.workflow]||h.workflow,h.department,h.location,h.reporter,h.reporterTitle,
+  h.assigneeName,h.assigneeTitle,h.supervisorName,h.supervisorTitle,
+  h.confirmedAt?fmtDT(h.confirmedAt):"",h.source==="ai"?"AI識別":"手工補錄",
+  String((h.photoIds||[]).length)]})}
+function downloadBlob(blob,filename){
+  var url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},4000);
+}
+function todayStr(){return new Date().toISOString().slice(0,10)}
+function exportCsv(rows){
+  function q(v){return '"'+String(v).replace(/"/g,'""')+'"'}
+  var lines=[EXPORT_HEADERS].concat(exportRows(rows)).map(function(r){return r.map(q).join(",")});
+  downloadBlob(new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}),
+    "隱患台賬-"+todayStr()+".csv");
+}
+function exportExcel(rows){
+  function cell(v,style){return '<Cell'+(style?' ss:StyleID="'+style+'"':"")+
+    '><Data ss:Type="String">'+esc(v)+'</Data></Cell>'}
+  var xml='<?xml version="1.0" encoding="UTF-8"?>\n'+
+    '<?mso-application progid="Excel.Sheet"?>\n'+
+    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+    '<Styles><Style ss:ID="header"><Font ss:Bold="1"/><Interior ss:Color="#F5C400" ss:Pattern="Solid"/></Style></Styles>'+
+    '<Worksheet ss:Name="隱患台賬"><Table>'+
+    '<Row>'+EXPORT_HEADERS.map(function(h){return cell(h,"header")}).join("")+'</Row>'+
+    exportRows(rows).map(function(r){return '<Row>'+r.map(function(v){return cell(v)}).join("")+'</Row>'}).join("")+
+    '</Table></Worksheet></Workbook>';
+  downloadBlob(new Blob([xml],{type:"application/vnd.ms-excel;charset=utf-8"}),
+    "隱患台賬-"+todayStr()+".xls");
+}
+var printMode=false;
+function desktopHtml(){
+  var st=stats(),rows=filteredHazards();
+  var h='<h2 class="sec">電腦端台賬下載</h2><p class="sub">表格篩選後匯出 CSV／Excel 或列印；匯出範圍即目前篩選結果。資料在本機，換電腦請用 JSON 備份或 Supabase 同步帶過來。</p>';
+  h+='<div class="grid stats no-print">'+
+    [["台賬總數",st.total,""],["通報待派修",st.reported,""],["維修中",st.repairing,""],
+     ["待主管確認",st.awaiting,""],["主管已確認結案",st.closed,""],["高風險未完成",st.highOpen,"alert"]]
+    .map(function(x){return '<div class="stat '+x[2]+'"><div class="l">'+x[0]+'</div><div class="n">'+x[1]+'</div></div>'}).join("")+'</div>';
+  if(!printMode){
+    h+='<div class="panel no-print" style="margin-top:14px">'+filterBarHtml()+
+      '<div class="btnrow" style="border-top:1px solid var(--border);padding-top:14px">'+
+      '<button type="button" class="btn primary" id="btn-csv" '+(rows.length?"":"disabled")+'>匯出 CSV</button>'+
+      '<button type="button" class="btn ink" id="btn-xls" '+(rows.length?"":"disabled")+'>匯出 Excel</button>'+
+      '<button type="button" class="btn" id="btn-print" '+(rows.length?"":"disabled")+'>列印版面</button>'+
+      '<span class="hint" role="status">目前篩選 '+rows.length+' 條，匯出即為此範圍</span></div></div>';
+  }else{
+    h+='<div class="panel no-print" style="margin-top:14px;background:var(--ink);color:var(--on-ink)">'+
+      '<p style="margin:0 0 10px;font-weight:800">列印版面已就緒：用瀏覽器列印（Ctrl / ⌘ + P）即可印出下方台賬。</p>'+
+      '<button type="button" class="btn primary" id="btn-print-exit">退出列印版面</button></div>';
+  }
+  h+='<div class="tblwrap" style="margin-top:14px"><div style="padding:12px 16px;border-bottom:1px solid var(--border)">'+
+     '<b>隱患台賬</b><div class="hint">共 '+rows.length+' 條・時間倒序'+
+     (F.keyword?"・關鍵詞「"+esc(F.keyword)+"」":"")+'</div></div>';
+  if(!rows.length){
+    h+='<div class="empty" style="border:none"><b>查無符合條件的隱患</b>'+
+       '<div class="btnrow no-print" style="justify-content:center"><button type="button" class="btn" id="btn-clear-f2">清除篩選</button></div></div>';
+  }else{
+    h+='<table class="ledger"><thead><tr>'+["照片","記錄時間","隱患","類別","風險","整改建議","流程分類","科室／地點","通報／維修／主管"]
+      .map(function(x){return '<th>'+x+'</th>'}).join("")+'</tr></thead><tbody>'+
+      rows.map(function(x){
+        var thumb=(x.photoIds||[]).map(function(id){return S.photos[id]}).filter(Boolean)[0];
+        return '<tr data-open-hazard="'+x.id+'"><td>'+(thumb?'<img src="'+thumb+'" alt="">':"—")+'</td>'+
+          '<td style="white-space:nowrap;color:var(--dim)">'+fmtDT(x.createdAt)+'</td>'+
+          '<td style="min-width:170px"><b>'+esc(x.title)+'</b>'+
+            (x.description?'<div class="hint">'+esc(x.description)+'</div>':"")+'</td>'+
+          '<td style="white-space:nowrap">'+esc(x.category)+'</td><td>'+riskChip(x.riskLevel)+'</td>'+
+          '<td style="min-width:160px">'+esc(x.suggestion||"—")+'</td><td>'+wfChip(x.workflow)+'</td>'+
+          '<td style="min-width:110px">'+esc(x.department||"—")+
+            (x.location?'<div class="hint">'+esc(x.location)+'</div>':"")+'</td>'+
+          '<td style="min-width:150px;color:var(--dim)">通報：'+esc(personLabel(x.reporter,x.reporterTitle))+
+            '<br>維修：'+esc(personLabel(x.assigneeName,x.assigneeTitle))+
+            '<br>主管：'+esc(personLabel(x.supervisorName,x.supervisorTitle))+'</td></tr>'}).join("")+
+      '</tbody></table>';
+  }
+  h+='</div><p class="hint no-print" style="margin-top:10px">點任一列可查看現場照片、修改內容或更新整改狀態。</p>';
+  return h;
+}
+function bindDesktop(){
+  bindFilters(function(keepFocus){
+    var pos=null,kw=$("f-keyword");
+    if(keepFocus&&kw)pos=kw.selectionStart;
+    render();
+    if(keepFocus){var k2=$("f-keyword");if(k2){k2.focus();try{k2.setSelectionRange(pos,pos)}catch(e){}}}
+  });
+  var rows=filteredHazards();
+  var c=$("btn-csv");if(c)c.addEventListener("click",function(){exportCsv(rows);toast("已匯出 "+rows.length+" 條為 CSV")});
+  var x=$("btn-xls");if(x)x.addEventListener("click",function(){exportExcel(rows);toast("已匯出 "+rows.length+" 條為 Excel")});
+  var p=$("btn-print");if(p)p.addEventListener("click",function(){printMode=true;render()});
+  var pe=$("btn-print-exit");if(pe)pe.addEventListener("click",function(){printMode=false;render()});
+  var cf=$("btn-clear-f2");
+  if(cf)cf.addEventListener("click",function(){
+    F={keyword:"",preset:"all",dateFrom:"",dateTo:"",riskLevel:"",status:"",workflow:"",department:"",category:""};render()});
+}
+/* ================= 設定：AI 自備 Key／JSON／Supabase ================= */
+var SB_TABLE="huiyan_state";
+var SB_SQL=[
+"create table if not exists public."+SB_TABLE+" (",
+"  id text primary key,",
+"  data jsonb not null,",
+"  updated_at timestamptz not null default now()",
+");",
+"",
+"alter table public."+SB_TABLE+" enable row level security;",
+"",
+'drop policy if exists "huiyan anon select" on public.'+SB_TABLE+";",
+'drop policy if exists "huiyan anon insert" on public.'+SB_TABLE+";",
+'drop policy if exists "huiyan anon update" on public.'+SB_TABLE+";",
+"",
+'create policy "huiyan anon select"',
+"  on public."+SB_TABLE+" for select to anon",
+"  using (id = 'main');",
+"",
+'create policy "huiyan anon insert"',
+"  on public."+SB_TABLE+" for insert to anon",
+"  with check (id = 'main');",
+"",
+'create policy "huiyan anon update"',
+"  on public."+SB_TABLE+" for update to anon",
+"  using (id = 'main') with check (id = 'main');",
+"",
+"create or replace function public.huiyan_touch_updated_at()",
+"returns trigger language plpgsql as $$",
+"begin",
+"  new.updated_at = now();",
+"  return new;",
+"end;",
+"$$;",
+"",
+"drop trigger if exists huiyan_touch on public."+SB_TABLE+";",
+"create trigger huiyan_touch",
+"  before insert or update on public."+SB_TABLE,
+"  for each row execute function public.huiyan_touch_updated_at();"
+].join("\n");
+var setMsg={ai:"",aiKind:"ok",json:"",jsonKind:"ok",sb:"",sbKind:"ok"};
+var pendingImport=null,sbBusy=false;
+function settingsHtml(){
+  var cfg=aiCfg(),sb=sbCfg();
+  var h='<h2 class="sec">設定・同步</h2><p class="sub">AI Key 與 Supabase 設定只存本機瀏覽器，不含在 JSON 備份與雲端資料中。</p>';
+  /* A. AI */
+  h+='<section class="panel"><h3>A. AI 識別（自備免費 Key）</h3>'+
+    '<p class="hint">本公版不包任何 Key。建議用 Google AI Studio 的免費 Gemini Key：到 aistudio.google.com 以 Google 帳號登入 → Get API key → 建立後貼到下方。'+
+    'Key 只存在這台裝置的瀏覽器，識別時由瀏覽器直接送給服務商，費用／額度計入你自己的帳戶。沒有 Key 時，「拍照識別」頁可全程手工記錄。</p>'+
+    '<div class="grid g2" style="margin-top:10px">'+
+    '<label class="f"><span>服務商</span><select id="ai-provider">'+
+      '<option value="gemini"'+(cfg.provider==="gemini"?" selected":"")+'>Google Gemini（有免費額度）</option>'+
+      '<option value="openai"'+(cfg.provider==="openai"?" selected":"")+'>OpenAI</option></select></label>'+
+    '<label class="f"><span>模型（可不填，用預設）</span><input type="text" id="ai-model" placeholder="'+
+      (cfg.provider==="openai"?"gpt-4o-mini":"gemini-2.0-flash")+'" value="'+esc(cfg.model)+'"></label></div>'+
+    '<label class="f" style="margin-top:10px"><span>你的 API Key</span><span class="keyrow">'+
+      '<input type="password" id="ai-key" placeholder="貼上你自己的 Key" autocomplete="off" spellcheck="false" value="'+esc(cfg.key)+'">'+
+      '<button type="button" class="btn" id="ai-key-toggle">顯示</button></span></label>'+
+    '<div class="btnrow"><button type="button" class="btn primary" id="ai-save">儲存 Key 到本機</button>'+
+    '<button type="button" class="btn danger" id="ai-clear">清除 Key</button>'+
+    '<span class="hint">'+(cfg.key?"目前狀態：已儲存於本機":"目前狀態：未設定（手工記錄模式）")+'</span></div>';
+  if(setMsg.ai)h+='<p class="msg '+setMsg.aiKind+' on" role="status">'+esc(setMsg.ai)+'</p>';
+  h+='</section>';
+  /* B. JSON */
+  h+='<section class="panel"><h3>B. JSON 備份（匯出／匯入）</h3>'+
+    '<p class="hint">備份含隱患台賬、人員名冊與照片，不含 AI Key 與 Supabase 設定。匯入會覆蓋本機現有資料，匯入前會先顯示筆數確認。'+
+    '目前本機：隱患 '+S.hazards.length+' 條、名冊 '+S.personnel.length+' 人、照片 '+Object.keys(S.photos).length+' 張。</p>'+
+    '<div class="btnrow"><button type="button" class="btn primary" id="json-export">匯出 JSON 備份</button>'+
+    '<button type="button" class="btn" id="json-import-btn">匯入 JSON 備份</button></div>';
+  if(pendingImport)
+    h+='<div class="panel" style="margin-top:12px;background:var(--surface2)"><p style="margin:0"><b>確認匯入？</b> '+
+       esc(pendingImport.name)+'：隱患 '+pendingImport.data.hazards.length+' 條、名冊 '+
+       pendingImport.data.personnel.length+' 人、照片 '+Object.keys(pendingImport.data.photos||{}).length+
+       ' 張，將覆蓋本機現有資料。</p><div class="btnrow">'+
+       '<button type="button" class="btn primary" id="json-import-yes">確認覆蓋匯入</button>'+
+       '<button type="button" class="btn" id="json-import-no">取消</button></div></div>';
+  if(setMsg.json)h+='<p class="msg '+setMsg.jsonKind+' on" role="status">'+esc(setMsg.json)+'</p>';
+  h+='</section>';
+  /* C. Supabase */
+  h+='<section class="panel"><h3>C. Supabase 雲端同步（自有專案）</h3>'+
+    '<p class="hint">填入你自己的 Supabase 專案 Project URL 與 anon public key，設定只存本機。手機、電腦填同一組設定，即可手動上傳／下載共用同一份資料（表 '+SB_TABLE+'、單列 id = main）。'+
+    '注意：anon key 持有者可讀寫這份台賬，請只分享給信任的人；<b>絕對不要填 service_role／secret key</b>，本頁會擋下。</p>'+
+    '<label class="f" style="margin-top:10px"><span>Project URL</span>'+
+    '<input type="url" id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co" autocomplete="off" spellcheck="false" value="'+esc(sb.url)+'"></label>'+
+    '<label class="f" style="margin-top:10px"><span>anon public key（不是 service_role、不是登入密碼）</span><span class="keyrow">'+
+    '<input type="password" id="sb-key" placeholder="貼上 anon public key" autocomplete="off" spellcheck="false" value="'+esc(sb.key)+'">'+
+    '<button type="button" class="btn" id="sb-key-toggle">顯示</button></span></label>'+
+    '<div class="btnrow"><button type="button" class="btn primary" id="sb-save">儲存設定</button>'+
+    '<button type="button" class="btn" id="sb-test">連線測試</button>'+
+    '<button type="button" class="btn danger" id="sb-clear">清除設定</button></div>'+
+    '<div class="btnrow"><button type="button" class="btn ink" id="sb-upload">上傳至雲端</button>'+
+    '<button type="button" class="btn" id="sb-download">從雲端下載</button></div>';
+  if(setMsg.sb)h+='<p class="msg '+setMsg.sbKind+' on" role="status">'+esc(setMsg.sb)+'</p>';
+  h+='<h3 style="margin-top:20px">第一次設定（約 5 分鐘）</h3><ol class="steps">'+
+    '<li>到 <b>supabase.com</b> 註冊並建立一個專案（免費方案即可），專案密碼由管理者保管——<b>不要填進本頁</b>。</li>'+
+    '<li>左側選單 <b>SQL Editor</b> → New query，貼上下方 SQL 後按 <b>Run</b>，建立資料表 '+SB_TABLE+' 與存取政策。</li>'+
+    '<li>左側選單 <b>Project Settings → API</b>，複製 <b>Project URL</b> 與 <b>anon public</b> key。</li>'+
+    '<li>回到本頁上方填入兩項 → <b>儲存設定</b> → <b>連線測試</b> → <b>上傳至雲端</b>，建立雲端第一份資料。</li>'+
+    '<li>其他裝置開啟本頁，填入同一組 URL 與 anon key，儲存後按<b>從雲端下載</b>即可。</li></ol>'+
+    '<pre class="sql" id="sb-sql">'+esc(SB_SQL)+'</pre>'+
+    '<div class="btnrow"><button type="button" class="btn" id="sb-sql-copy">複製建表 SQL</button></div></section>';
+  /* D. 危險區 */
+  h+='<section class="panel"><h3>D. 清除本機資料</h3>'+
+    '<p class="hint">刪除這台裝置瀏覽器裡的台賬、名冊與照片（AI Key 與 Supabase 設定另行清除）。清除前請先匯出 JSON 備份。</p>'+
+    '<div class="btnrow"><button type="button" class="btn danger" id="wipe">清除本機全部資料</button></div></section>';
+  return h;
+}
+function buildPackage(){
+  return{app:"hui-yan-shi-huan-gong-ban",version:1,exportedAt:new Date().toISOString(),
+    hazards:S.hazards,personnel:S.personnel,photos:S.photos,
+    nextId:S.nextId,nextPersonId:S.nextPersonId,updatedAt:S.updatedAt};
+}
+function applyPackage(d){
+  S=Object.assign(blankState(),{hazards:d.hazards||[],personnel:d.personnel||[],
+    photos:d.photos||{},nextId:d.nextId||1,nextPersonId:d.nextPersonId||1,
+    updatedAt:d.updatedAt||null});
+  /* 校正流水號，避免匯入後編號重複 */
+  S.hazards.forEach(function(h){if(h.id>=S.nextId)S.nextId=h.id+1});
+  S.personnel.forEach(function(p){if(p.id>=S.nextPersonId)S.nextPersonId=p.id+1});
+  saveState();
+}
+function validPackage(d){
+  return d&&typeof d==="object"&&Array.isArray(d.hazards)&&Array.isArray(d.personnel)&&
+    d.photos&&typeof d.photos==="object";
+}
+function keyRole(key){
+  var parts=String(key).split(".");
+  if(parts.length!==3)return"";
+  try{
+    var b64=parts[1].replace(/-/g,"+").replace(/_/g,"/");
+    while(b64.length%4)b64+="=";
+    return JSON.parse(atob(b64)).role||"";
+  }catch(e){return""}
+}
+function validateSb(){
+  var urlRaw=val("sb-url").trim(),key=val("sb-key").trim();
+  if(!urlRaw)return{error:"請填 Project URL。"};
+  if(!key)return{error:"請填 anon public key。"};
+  var u;try{u=new URL(urlRaw)}catch(e){
+    return{error:"Project URL 格式不正確，應如 https://xxxxxxxxxxxx.supabase.co"}}
+  var isLocal=u.hostname==="localhost"||u.hostname==="127.0.0.1";
+  if(u.protocol!=="https:"&&!isLocal)return{error:"Project URL 必須是 https 開頭。"};
+  if(u.username||u.password)return{error:"Project URL 不應含帳號密碼，請只填專案網址。"};
+  if(key.indexOf("sb_secret_")===0||keyRole(key)==="service_role")
+    return{error:"這是 service_role／secret key，具有完整權限，絕對不要填入本頁。請改填 anon public key。"};
+  var role=keyRole(key);
+  if(role&&role!=="anon")
+    return{error:"這把金鑰的角色是 "+role+"，不是 anon。請改填 anon public key。"};
+  return{settings:{url:urlRaw.replace(/\/+$/,""),key:key}};
+}
+async function sbRequest(settings,path,method,body,prefer){
+  var headers={"apikey":settings.key,"Authorization":"Bearer "+settings.key};
+  if(body!==undefined)headers["Content-Type"]="application/json";
+  if(prefer)headers["Prefer"]=prefer;
+  var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort()},20000);
+  try{
+    var r=await fetch(settings.url+path,{method:method,headers:headers,
+      body:body!==undefined?JSON.stringify(body):undefined,signal:ctrl.signal});
+    var text=await r.text(),parsed=null;
+    try{parsed=text?JSON.parse(text):null}catch(e){}
+    return{ok:r.ok,status:r.status,body:parsed};
+  }finally{clearTimeout(timer)}
+}
+function sbHttpError(res){
+  var detail=res.body&&(res.body.message||res.body.hint||res.body.code)||"";
+  if(res.status===401||res.status===403)
+    return"金鑰或權限不符（HTTP "+res.status+"）：請確認填的是 anon public key，且已執行下方建表 SQL 的存取政策。";
+  if(res.status===404)
+    return"找不到資料表 "+SB_TABLE+"（HTTP 404）：請先在 Supabase SQL Editor 執行下方建表 SQL。";
+  return"雲端回應錯誤（HTTP "+res.status+"）"+(detail?"："+detail:"")+"。";
+}
+function sbNetError(e){
+  return e&&e.name==="AbortError"?"連線逾時，請確認網路後再試。":
+    "無法連上 Supabase，請確認 Project URL 正確、裝置已連網。";
+}
+function bindSettings(){
+  function toggle(id,btnId){var b=$(btnId);if(!b)return;
+    b.addEventListener("click",function(){var el=$(id);
+      el.type=el.type==="password"?"text":"password";
+      b.textContent=el.type==="password"?"顯示":"隱藏"})}
+  toggle("ai-key","ai-key-toggle");toggle("sb-key","sb-key-toggle");
+  $("ai-provider").addEventListener("change",function(){
+    var cfg=aiCfg();
+    localStorage.setItem(LS_AI,JSON.stringify({provider:this.value,model:val("ai-model").trim(),key:val("ai-key").trim()}));
+    render()});
+  $("ai-save").addEventListener("click",function(){
+    var key=val("ai-key").trim();
+    localStorage.setItem(LS_AI,JSON.stringify({provider:val("ai-provider"),
+      model:val("ai-model").trim(),key:key}));
+    setMsg.ai=key?"AI Key 已存於本機瀏覽器，可到「拍照識別」上傳照片識別。":
+      "已儲存（未填 Key）：目前為手工記錄模式。";
+    setMsg.aiKind="ok";render()});
+  $("ai-clear").addEventListener("click",function(){
+    localStorage.removeItem(LS_AI);
+    setMsg.ai="已清除本機 AI Key，回到手工記錄模式。";setMsg.aiKind="warn";render()});
+  $("json-export").addEventListener("click",function(){
+    downloadBlob(new Blob([JSON.stringify(buildPackage(),null,2)],{type:"application/json"}),
+      "慧眼識患備份-"+todayStr()+".json");
+    setMsg.json="已匯出 JSON 備份（不含 AI Key 與 Supabase 設定）。";setMsg.jsonKind="ok";render()});
+  $("json-import-btn").addEventListener("click",function(){$("json-input").click()});
+  var iy=$("json-import-yes");
+  if(iy)iy.addEventListener("click",function(){
+    applyPackage(pendingImport.data);
+    setMsg.json="匯入完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+
+      " 人，已覆蓋本機資料。"+(sbCfg().url?"雲端尚未更新，如需同步請按「上傳至雲端」。":"");
+    setMsg.jsonKind="ok";pendingImport=null;render()});
+  var ino=$("json-import-no");
+  if(ino)ino.addEventListener("click",function(){
+    pendingImport=null;setMsg.json="已取消匯入，現有資料未更動。";setMsg.jsonKind="warn";render()});
+  $("sb-save").addEventListener("click",function(){
+    var v=validateSb();
+    if(v.error){setMsg.sb="無法儲存："+v.error;setMsg.sbKind="err";render();return}
+    localStorage.setItem(LS_SB,JSON.stringify(v.settings));
+    setMsg.sb="Supabase 設定已存於本機。請按「連線測試」確認。";setMsg.sbKind="ok";render()});
+  $("sb-clear").addEventListener("click",function(){
+    localStorage.removeItem(LS_SB);
+    setMsg.sb="已清除本機 Supabase 設定（雲端資料不受影響）。";setMsg.sbKind="warn";render()});
+  $("sb-sql-copy").addEventListener("click",async function(){
+    try{await navigator.clipboard.writeText(SB_SQL);toast("建表 SQL 已複製")}
+    catch(e){toast("複製失敗，請手動選取上方 SQL")}});
+  $("sb-test").addEventListener("click",async function(){
+    if(sbBusy)return;
+    var v=validateSb();
+    if(v.error){setMsg.sb="無法測試："+v.error;setMsg.sbKind="err";render();return}
+    sbBusy=true;setMsg.sb="連線測試中…";setMsg.sbKind="warn";render();
+    try{
+      var res=await sbRequest(v.settings,"/rest/v1/"+SB_TABLE+"?id=eq.main&select=id,updated_at","GET");
+      if(!res.ok){setMsg.sb="連線失敗："+sbHttpError(res);setMsg.sbKind="err"}
+      else{
+        var row=Array.isArray(res.body)?res.body[0]:null;
+        setMsg.sb="連線成功。"+(row?"雲端已有資料，最後更新 "+fmtDT(row.updated_at)+"。":
+          "雲端尚無資料，按「上傳至雲端」建立第一份。");
+        setMsg.sbKind="ok";
+      }
+    }catch(e){setMsg.sb="連線失敗："+sbNetError(e);setMsg.sbKind="err"}
+    sbBusy=false;render()});
+  $("sb-upload").addEventListener("click",async function(){
+    if(sbBusy)return;
+    var v=validateSb();
+    if(v.error){setMsg.sb="無法上傳："+v.error;setMsg.sbKind="err";render();return}
+    if(!confirm("將本機台賬（隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+
+      " 人）上傳並覆蓋雲端資料？"))return;
+    sbBusy=true;setMsg.sb="上傳中…";setMsg.sbKind="warn";render();
+    try{
+      var nowIso=new Date().toISOString();
+      var res=await sbRequest(v.settings,"/rest/v1/"+SB_TABLE+"?on_conflict=id","POST",
+        {id:"main",data:buildPackage(),updated_at:nowIso},
+        "resolution=merge-duplicates,return=representation");
+      if(!res.ok){setMsg.sb="上傳失敗："+sbHttpError(res);setMsg.sbKind="err"}
+      else{
+        localStorage.setItem(LS_SB,JSON.stringify(v.settings));
+        setMsg.sb="上傳成功：雲端最後更新 "+fmtDT(nowIso)+"。其他裝置下載即可取得這份資料。";
+        setMsg.sbKind="ok";
+      }
+    }catch(e){setMsg.sb="上傳失敗："+sbNetError(e);setMsg.sbKind="err"}
+    sbBusy=false;render()});
+  $("sb-download").addEventListener("click",async function(){
+    if(sbBusy)return;
+    var v=validateSb();
+    if(v.error){setMsg.sb="無法下載："+v.error;setMsg.sbKind="err";render();return}
+    sbBusy=true;setMsg.sb="下載中…";setMsg.sbKind="warn";render();
+    try{
+      var res=await sbRequest(v.settings,"/rest/v1/"+SB_TABLE+"?id=eq.main&select=data,updated_at","GET");
+      if(!res.ok){setMsg.sb="下載失敗："+sbHttpError(res);setMsg.sbKind="err"}
+      else{
+        var row=Array.isArray(res.body)?res.body[0]:null;
+        if(!row||!validPackage(row.data)){
+          setMsg.sb="雲端尚無可用資料：請先在有資料的裝置按「上傳至雲端」。";setMsg.sbKind="warn";
+        }else if(confirm("雲端資料：隱患 "+row.data.hazards.length+" 條、名冊 "+
+            row.data.personnel.length+" 人（更新於 "+fmtDT(row.updated_at)+
+            "），將覆蓋本機現有資料。確定下載？")){
+          applyPackage(row.data);
+          localStorage.setItem(LS_SB,JSON.stringify(v.settings));
+          setMsg.sb="下載完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+" 人。";
+          setMsg.sbKind="ok";
+        }else{setMsg.sb="已取消下載，本機資料未更動。";setMsg.sbKind="warn"}
+      }
+    }catch(e){setMsg.sb="下載失敗："+sbNetError(e);setMsg.sbKind="err"}
+    sbBusy=false;render()});
+  $("wipe").addEventListener("click",function(){
+    if(!confirm("確定清除本機全部台賬、名冊與照片？此動作無法復原（AI Key 與 Supabase 設定保留）。"))return;
+    S=blankState();localStorage.removeItem(LS_DATA);
+    draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
+      assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,error:"",msg:""};
+    setMsg.json="已清除本機全部資料。";setMsg.jsonKind="warn";toast("已清除本機資料");render()});
+}
+/* ================= 全域事件與啟動 ================= */
+$("photo-input").addEventListener("change",async function(){
+  var files=Array.from(this.files||[]);this.value="";
+  if(!files.length)return;
+  syncCaptureForm();
+  var room=MAX_PHOTOS-draft.photos.length;
+  if(files.length>room)toast("最多 "+MAX_PHOTOS+" 張，已取前 "+room+" 張");
+  for(var i=0;i<Math.min(files.length,room);i++){
+    try{draft.photos.push(await processPhoto(files[i]))}
+    catch(e){draft.error=e.message}
+  }
+  render();
+});
+$("json-input").addEventListener("change",async function(){
+  var file=this.files&&this.files[0];this.value="";
+  if(!file)return;
+  try{
+    var d=JSON.parse(await file.text());
+    if(!validPackage(d))throw new Error("不是慧眼識患的 JSON 備份格式");
+    pendingImport={name:file.name,data:d};
+    setMsg.json="";render();
+  }catch(e){
+    pendingImport=null;
+    setMsg.json="匯入失敗："+e.message+"。現有資料未更動。";setMsg.jsonKind="err";render();
+  }
+});
+$("modal").addEventListener("click",function(e){if(e.target===this)closeDetail()});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&detailId!=null)closeDetail()});
+loadState();
+renderNav();
+render();
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
+</script>
+</body>
+</html>

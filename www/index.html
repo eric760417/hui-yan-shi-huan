@@ -7,7 +7,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <title>慧眼識患（公版）— 現場拍照 AI 隱患記錄</title>
-<meta name="description" content="現場拍照識別職業安全衛生隱患，台賬追蹤通報、維修與主管確認。靜態公版：資料存使用者自己的瀏覽器，AI 使用自備免費 Key。">
+<meta name="description" content="現場拍照識別職業安全衛生隱患，台賬追蹤通報、維修與主管。靜態公版：資料存使用者自己的瀏覽器，AI 使用自備免費 Key。">
 <style>
 :root{
   --bg:#fafaf7; --surface:#ffffff; --surface2:#f1f0e8; --text:#1b1b18; --dim:#6e6e66;
@@ -149,7 +149,16 @@ table.ledger img{width:56px;height:56px;border-radius:9px;object-fit:cover;displ
 .person{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);
   background:var(--surface);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
 .person .nm{font-weight:900}
-.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.roles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:640px){.roles{grid-template-columns:repeat(4,1fr)}}
+.chip.overdue{background:var(--high);color:#fff}
+.subtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:4px;margin:14px 0}
+.subtabs button{min-height:44px;border:none;background:none;border-radius:11px;font-weight:900;color:var(--dim)}
+.subtabs button[aria-selected=true]{background:var(--ink);color:var(--accent)}
+table.matrix{width:100%;border-collapse:collapse;font-size:14px}
+table.matrix th,table.matrix td{padding:9px 10px;text-align:left;border-top:1px solid var(--border);vertical-align:top}
+table.matrix tr:first-child th,table.matrix tr:first-child td{border-top:none}
+.alertbar{display:block;width:100%;text-align:left;border:1px solid var(--high);background:var(--high-bg);color:var(--high);border-radius:var(--radius);padding:12px 14px;font-weight:900;margin-top:14px;min-height:44px}
 .roles label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;
   border:1px solid var(--border);border-radius:11px;font-weight:800;color:var(--dim);cursor:pointer;padding:6px}
 .roles label.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
@@ -210,9 +219,9 @@ footer a{color:inherit}
   <div class="wrap">
     <div class="mark" aria-hidden="true">慧</div>
     <div>
-      <div class="form-no">HAZARD LEDGER · 公版 v1.0.0</div>
+      <div class="form-no">HAZARD LEDGER · 公版 v1.1.0</div>
       <h1>慧眼識患</h1>
-      <p>現場拍照，AI 識別隱患，台賬追蹤整改（通報 → 維修 → 主管確認）</p>
+      <p>現場拍照，AI 識別隱患，台賬追蹤整改（通報 → 維修 → 主管）</p>
     </div>
   </div>
 </header>
@@ -238,10 +247,18 @@ footer a{color:inherit}
 var CATEGORIES=["電氣","消防","機械設備","高處墜落","化學品","通道與堆放","個人防護","環境衛生","標示與警示","其他"];
 var RISKS=["高","中","低"];
 var STATUSES=["待整改","整改中","已完成"];
-var WORKFLOWS=["通報","維修","主管確認","已結案"];
-var WF_LABEL={"通報":"通報（待派修）","維修":"維修中","主管確認":"待主管確認","已結案":"主管已確認・結案"};
-var WF_CLASS={"通報":"wf-report","維修":"wf-repair","主管確認":"wf-confirm","已結案":"wf-closed"};
-var STATUS_BY_WF={"通報":"待整改","維修":"整改中","主管確認":"整改中","已結案":"已完成"};
+var WORKFLOWS=["通報","維修","主管","已結案"];
+var WF_LABEL={"通報":"通報（待派修）","維修":"維修中","主管":"待主管","已結案":"主管已確認・結案"};
+var WF_CLASS={"通報":"wf-report","維修":"wf-repair","主管":"wf-confirm","已結案":"wf-closed"};
+var STATUS_BY_WF={"通報":"待整改","維修":"整改中","主管":"整改中","已結案":"已完成"};
+/* 整改期限（逾期判準）：高風險 3 天、中風險 7 天、低風險 14 天內應結案 */
+var SLA_DAYS={"高":3,"中":7,"低":14};
+function overdueDays(h){if(h.workflow==="已結案")return 0;
+  var age=(Date.now()-new Date(h.createdAt).getTime())/86400000;
+  return Math.max(0,Math.floor(age-(SLA_DAYS[h.riskLevel]||7)))}
+function isOverdue(h){return h.workflow!=="已結案"&&
+  (Date.now()-new Date(h.createdAt).getTime())>(SLA_DAYS[h.riskLevel]||7)*86400000}
+function normalizeWorkflow(w){return w==="主管確認"?"主管":w} /* 舊版資料遷移 */
 var DEPARTMENT_GROUPS=[
  {group:"內科",units:["胸腔內科","心臟科","神經科","肝膽腸胃科","內分泌新陳代謝科","風濕免疫科","腎臟科"]},
  {group:"外科",units:["一般外科","骨科","泌尿科","心臟血管外科暨胸腔外科","神經外科","整形外科"]},
@@ -264,6 +281,8 @@ function loadState(){
     var d=JSON.parse(raw);if(!d||typeof d!=="object")return;
     S=Object.assign(blankState(),d);
     if(!Array.isArray(S.hazards))S.hazards=[];
+    S.hazards.forEach(function(h){h.workflow=normalizeWorkflow(h.workflow)});
+    S.personnel.forEach(function(x){x.username=x.username||"";x.isAdmin=!!x.isAdmin});
     if(!Array.isArray(S.personnel))S.personnel=[];
     if(!S.photos||typeof S.photos!=="object")S.photos={};
   }catch(e){S=blankState()}
@@ -273,11 +292,34 @@ function saveState(){
   try{localStorage.setItem(LS_DATA,JSON.stringify(S));return true}
   catch(e){toast("本機儲存空間不足：請先匯出 JSON 備份，並減少照片數量");return false}
 }
+var AI_PROVIDERS=[["gemini","Google Gemini"],["openai","OpenAI"],["meta","Meta AI"],["grok","Grok"]];
+var AI_DEFAULT_MODEL={gemini:"gemini-2.0-flash",openai:"gpt-4o-mini",grok:"grok-4",
+  meta:"llama-4-maverick-17b-128e-instruct-fp8"};
 function aiCfg(){
+  var blank={provider:"gemini",keys:{gemini:"",openai:"",meta:"",grok:""},
+    models:{gemini:"",openai:"",meta:"",grok:""},metaBaseUrl:""};
   try{var d=JSON.parse(localStorage.getItem(LS_AI)||"null");
-    if(d&&typeof d==="object")return{provider:d.provider==="openai"?"openai":"gemini",model:d.model||"",key:d.key||""};
+    if(d&&typeof d==="object"){
+      if(["gemini","openai","meta","grok"].indexOf(d.provider)>=0)blank.provider=d.provider;
+      if(d.keys&&typeof d.keys==="object")Object.assign(blank.keys,d.keys);
+      if(d.models&&typeof d.models==="object")Object.assign(blank.models,d.models);
+      blank.metaBaseUrl=d.metaBaseUrl||"";
+      /* 舊版單一 Key 格式遷移 */
+      if(d.key&&!blank.keys[blank.provider])blank.keys[blank.provider]=d.key;
+      if(d.model&&!blank.models[blank.provider])blank.models[blank.provider]=d.model;
+    }
   }catch(e){}
-  return{provider:"gemini",model:"",key:""};
+  return blank;
+}
+function aiProviderLabel(p){var f=AI_PROVIDERS.find(function(x){return x[0]===p});return f?f[1]:p}
+function aiReady(cfg){cfg=cfg||aiCfg();
+  if(cfg.provider==="meta")return !!(cfg.keys.meta.trim()&&cfg.metaBaseUrl.trim()&&
+    (cfg.models.meta.trim()||AI_DEFAULT_MODEL.meta));
+  return !!String(cfg.keys[cfg.provider]||"").trim();
+}
+function aiStatusText(cfg,p){cfg=cfg||aiCfg();
+  if(p==="meta")return (cfg.keys.meta.trim()&&cfg.metaBaseUrl.trim())?"已設定 Key":"未設定・不可用";
+  return String(cfg.keys[p]||"").trim()?"已設定 Key":"未設定・不可用";
 }
 function sbCfg(){
   try{var d=JSON.parse(localStorage.getItem(LS_SB)||"null");
@@ -339,14 +381,31 @@ function stats(){
   return{total:h.length,
     reported:n(function(x){return x.workflow==="通報"}),
     repairing:n(function(x){return x.workflow==="維修"}),
-    awaiting:n(function(x){return x.workflow==="主管確認"}),
+    awaiting:n(function(x){return x.workflow==="主管"}),
     closed:n(function(x){return x.workflow==="已結案"}),
-    highOpen:n(function(x){return x.riskLevel==="高"&&x.status!=="已完成"})};
+    highOpen:n(function(x){return x.riskLevel==="高"&&x.status!=="已完成"}),
+    overdue:n(isOverdue),
+    newThisWeek:n(function(x){return Date.now()-new Date(x.createdAt).getTime()<=7*86400000}),
+    closeRate:h.length?Math.round(h.filter(function(x){return x.workflow==="已結案"}).length/h.length*100)+"%":"—"};
 }
 function sortedHazards(){return S.hazards.slice().sort(function(a,b){
   return String(b.createdAt).localeCompare(String(a.createdAt))||b.id-a.id})}
+function sortHazards(rows,sort){
+  var rank={"高":0,"中":1,"低":2},r=rows.slice();
+  if(sort==="oldest")return r.sort(function(a,b){
+    return String(a.createdAt).localeCompare(String(b.createdAt))||a.id-b.id});
+  if(sort==="risk")return r.sort(function(a,b){
+    return rank[a.riskLevel]-rank[b.riskLevel]||
+      String(b.createdAt).localeCompare(String(a.createdAt))||b.id-a.id});
+  if(sort==="overdue")return r.sort(function(a,b){
+    return overdueDays(b)-overdueDays(a)||
+      String(a.createdAt).localeCompare(String(b.createdAt))||a.id-b.id});
+  return r.sort(function(a,b){
+    return String(b.createdAt).localeCompare(String(a.createdAt))||b.id-a.id});
+}
 /* 篩選（台賬與電腦端共用） */
-var F={keyword:"",preset:"all",dateFrom:"",dateTo:"",riskLevel:"",status:"",workflow:"",department:"",category:""};
+var F={keyword:"",preset:"all",dateFrom:"",dateTo:"",riskLevel:"",status:"",workflow:"",department:"",category:"",overdueOnly:false,sort:"newest"};
+function emptyFilters(){return{keyword:"",preset:"all",dateFrom:"",dateTo:"",riskLevel:"",status:"",workflow:"",department:"",category:"",overdueOnly:false,sort:F.sort}}
 function filterRange(){
   function sod(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()}
   function eod(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59,59,999).getTime()}
@@ -363,7 +422,7 @@ function filterRange(){
 }
 function filteredHazards(){
   var r=filterRange(),kw=F.keyword.trim().toLowerCase();
-  return sortedHazards().filter(function(h){
+  return sortHazards(S.hazards.filter(function(h){
     var t=new Date(h.createdAt).getTime();
     if(r[0]!=null&&t<r[0])return false;
     if(r[1]!=null&&t>r[1])return false;
@@ -372,13 +431,15 @@ function filteredHazards(){
     if(F.workflow&&h.workflow!==F.workflow)return false;
     if(F.department&&h.department!==F.department)return false;
     if(F.category&&h.category!==F.category)return false;
+    if(F.overdueOnly&&!isOverdue(h))return false;
     if(kw){
       var hay=[h.title,h.description,h.suggestion,h.category,h.location,h.department,
-        h.reporter,h.assigneeName,h.supervisorName].join(" ").toLowerCase();
+        h.reporter,h.reporterTitle,h.assigneeName,h.assigneeTitle,
+        h.supervisorName,h.supervisorTitle].join(" ").toLowerCase();
       if(hay.indexOf(kw)<0)return false;
     }
     return true;
-  });
+  }),F.sort);
 }
 function filterBarHtml(){
   var presets=[["all","全部"],["today","今天"],["7d","近7天"],["30d","近30天"],["custom","自訂日期"]];
@@ -399,7 +460,12 @@ function filterBarHtml(){
      STATUSES.map(function(s){return '<option value="'+s+'"'+(F.status===s?" selected":"")+'>'+s+'</option>'}).join("")+'</select>';
   h+='<select id="f-cat" aria-label="依類別篩選"><option value="">全部類別</option>'+
      CATEGORIES.map(function(c){return '<option value="'+c+'"'+(F.category===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select>';
-  h+='</div></div>';
+  h+='<button type="button" class="pill" id="f-overdue" aria-pressed="'+F.overdueOnly+'"'+
+     (F.overdueOnly?' style="background:var(--high);color:#fff;border-color:var(--high)"':' style="color:var(--high);border-color:var(--high)"')+'>只看逾期</button>';
+  h+='<select id="f-sort" aria-label="排序方式">'+
+     [["newest","最新優先"],["oldest","最舊優先"],["risk","風險優先"],["overdue","逾期優先"]]
+     .map(function(o){return '<option value="'+o[0]+'"'+(F.sort===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select>';
+  h+='</div><p class="hint" style="margin:8px 0 0">逾期判準：高風險 3 天、中風險 7 天、低風險 14 天內未結案即逾期。關鍵詞可搜尋通報／維修／主管的姓名與職稱。</p></div>';
   return h;
 }
 function bindFilters(rerender){
@@ -409,8 +475,10 @@ function bindFilters(rerender){
     b.addEventListener("click",function(){F.preset=b.getAttribute("data-fpreset");rerender()})});
   document.querySelectorAll("[data-fwf]").forEach(function(b){
     b.addEventListener("click",function(){F.workflow=b.getAttribute("data-fwf");rerender()})});
+  var ov=$("f-overdue");
+  if(ov)ov.addEventListener("click",function(){F.overdueOnly=!F.overdueOnly;rerender()});
   [["f-from","dateFrom"],["f-to","dateTo"],["f-dept","department"],["f-risk","riskLevel"],
-   ["f-status","status"],["f-cat","category"]].forEach(function(pair){
+   ["f-status","status"],["f-cat","category"],["f-sort","sort"]].forEach(function(pair){
     var el=$(pair[0]);if(el)el.addEventListener("change",function(){F[pair[1]]=el.value;rerender()})});
 }
 function hazardRowHtml(h){
@@ -421,6 +489,7 @@ function hazardRowHtml(h){
     '<span class="t">'+esc(h.title)+'</span>'+riskChip(h.riskLevel)+'</span>'+
     (h.description?'<span class="d">'+esc(h.description)+'</span>':"")+
     '<span class="meta"><span>'+fmtDT(h.createdAt)+'</span>'+wfChip(h.workflow)+
+    (overdueDays(h)>0?'<span class="chip overdue">逾期 '+overdueDays(h)+' 天</span>':"")+
     (h.department?'<span>'+esc(h.department)+'</span>':"")+
     (h.location?'<span>地點：'+esc(h.location)+'</span>':"")+
     (h.assigneeName?'<span>維修：'+esc(personLabel(h.assigneeName,h.assigneeTitle))+'</span>':"")+
@@ -452,16 +521,20 @@ function render(){
 function homeHtml(){
   var st=stats(),recent=sortedHazards().slice(0,5),cfg=aiCfg();
   var h='<h2 class="sec">巡查台賬總覽</h2><p class="sub">資料存本機瀏覽器；'+
-    (cfg.key?"AI 已設定自備 Key，可拍照識別。":"尚未設定 AI Key，可先手工記錄，或到「設定・同步」填自己的免費 Key。")+'</p>';
+    (aiReady(cfg)?"AI（"+aiProviderLabel(cfg.provider)+"）已設定自備 Key，可拍照識別。":
+      aiProviderLabel(cfg.provider)+" 尚未設定 Key・不可用，可先手工記錄，或到「設定・同步」填自己的 Key。")+'</p>';
   h+='<div class="grid stats">'+
     [["台賬總數",st.total,""],["通報待派修",st.reported,""],["維修中",st.repairing,""],
-     ["待主管確認",st.awaiting,""],["主管已確認結案",st.closed,""],["高風險未完成",st.highOpen,"alert"]]
+     ["待主管",st.awaiting,""],["主管結案",st.closed,""],["高風險未完成",st.highOpen,"alert"],
+     ["逾期未結案",st.overdue,"alert"],["近 7 天新增",st.newThisWeek,""],["結案率",st.closeRate,""]]
     .map(function(x){return '<div class="stat '+x[2]+'"><div class="l">'+x[0]+'</div><div class="n">'+x[1]+'</div></div>'}).join("")+'</div>';
+  if(st.overdue>0)h+='<button type="button" class="alertbar" id="home-overdue">有 '+st.overdue+
+    ' 條隱患已逾期未結案（高 3 天／中 7 天／低 14 天），點此優先處理</button>';
   h+='<div class="btnrow"><button type="button" class="btn primary big" data-go2="capture" style="flex:1;min-width:220px">拍照識別隱患</button>'+
      '<button type="button" class="btn big" data-go2="ledger" style="flex:1;min-width:180px">查看隱患台賬</button></div>';
   h+='<div class="grid g2" style="margin-top:14px">'+
     '<div class="panel" style="margin:0"><h3>人員名冊</h3><p class="hint">目前 '+S.personnel.length+
-    ' 人。建立通報／維修／主管（含職稱）後，記錄與詳情可直接指派。</p>'+
+    ' 人。建立通報／維修／主管／管理員（含職稱與帳號）後，記錄與詳情可直接指派。</p>'+
     '<div class="btnrow"><button type="button" class="btn" data-go2="roster">管理名冊</button></div></div>'+
     '<div class="panel" style="margin:0"><h3>電腦下載與備份</h3><p class="hint">電腦端表格篩選、匯出 CSV／Excel、列印；JSON 備份與 Supabase 同步在設定頁。</p>'+
     '<div class="btnrow"><button type="button" class="btn" data-go2="desktop">電腦下載</button>'+
@@ -472,6 +545,9 @@ function homeHtml(){
   return h;
 }
 function bindHome(){
+  var ov=$("home-overdue");
+  if(ov)ov.addEventListener("click",function(){
+    F=emptyFilters();F.overdueOnly=true;F.sort="overdue";go("ledger")});
   document.querySelectorAll("[data-go2]").forEach(function(b){
     b.addEventListener("click",function(){go(b.getAttribute("data-go2"))})});
 }
@@ -504,21 +580,26 @@ function captureHtml(){
     '<div class="grid" style="gap:12px">'+
       '<label class="f"><span>維修負責人（名冊，可後指派）</span><select id="c-assignee" aria-label="維修負責人">'+
         personOptions("canRepair",draft.assignee.name,draft.assignee.title,"先通報，之後再指派維修")+'</select></label>'+
-      '<label class="f"><span>主管確認人（名冊，可後指派）</span><select id="c-supervisor" aria-label="主管確認人">'+
+      '<label class="f"><span>主管（名冊，可後指派）</span><select id="c-supervisor" aria-label="主管">'+
         personOptions("canConfirm",draft.supervisor.name,draft.supervisor.title,"未指派主管")+'</select></label>'+
     '</div>';
   if(!S.personnel.length)
-    h+='<button type="button" class="btn" id="c-go-roster" style="justify-content:flex-start">名冊尚無人員：先建立通報／維修／主管（含職稱），之後就能直接指派</button>';
+    h+='<button type="button" class="btn" id="c-go-roster" style="justify-content:flex-start">名冊尚無人員：先建立通報／維修／主管／管理員（含職稱與帳號），之後就能直接指派</button>';
   h+='<label class="f"><span>補充說明（給 AI 參考，可不填）</span><input type="text" id="c-note" placeholder="例如：施工中區域、剛完成檢修" value="'+esc(draft.note)+'"></label></section>';
-  if(cfg.key){
+  if(aiReady(cfg)){
     h+='<button type="button" class="btn ink big" id="btn-identify" style="margin-top:16px" '+
       (!draft.photos.length||draft.busy?"disabled":"")+'>'+
-      (draft.busy?"正在識別隱患…":(draft.items.some(function(i){return i.source==="ai"})?"重新識別":"開始識別"))+'</button>'+
-      (draft.busy?'<p class="hint" style="text-align:center" role="status">AI 正在檢視 '+draft.photos.length+' 張照片，列出可見隱患，通常十幾秒內完成</p>':"");
+      (draft.busy?aiProviderLabel(cfg.provider)+" 正在識別隱患…":
+        "用 "+aiProviderLabel(cfg.provider)+(draft.items.some(function(i){return i.source==="ai"})?" 重新識別":" 開始識別"))+'</button>'+
+      (draft.busy?'<p class="hint" style="text-align:center" role="status">'+aiProviderLabel(cfg.provider)+
+        ' 正在檢視 '+draft.photos.length+' 張照片，列出可見隱患，通常十幾秒內完成</p>':"");
   }else{
-    h+='<div class="panel" style="margin-top:16px"><h3>尚未設定 AI Key</h3>'+
-       '<p class="hint">本公版不內建任何 Key。填入你自己的免費 Key（只存本機）即可拍照識別；不填也能在下方手工補錄，台賬與流程照常使用。</p>'+
-       '<div class="btnrow"><button type="button" class="btn primary" id="c-go-settings">到設定頁填免費 Key</button></div></div>';
+    h+='<div class="panel" style="margin-top:16px"><h3>'+aiProviderLabel(cfg.provider)+' 尚未設定・不可用</h3>'+
+       '<p class="hint">本公版不內建任何 Key。'+
+       (cfg.provider==="meta"?"Meta 未提供一般公開 API，需填入你取得的 Llama API 位址、模型與 Key。":
+        "填入你自己的 Key（只存本機）即可拍照識別。")+
+       '未設定前不會假裝識別；也能在下方手工補錄，台賬與流程照常使用。</p>'+
+       '<div class="btnrow"><button type="button" class="btn primary" id="c-go-settings">到設定頁填 Key</button></div></div>';
   }
   if(draft.error)h+='<p class="msg err on" role="alert">'+esc(draft.error)+'</p>';
   if(draft.summary&&!draft.busy)
@@ -646,28 +727,20 @@ function parseAiJson(text){
 async function identify(){
   syncCaptureForm();
   var cfg=aiCfg();
-  if(!cfg.key){draft.error="尚未設定 AI Key：請到「設定・同步」填自己的免費 Key，或手工補錄。";render();return}
+  if(!aiReady(cfg)){draft.error=aiProviderLabel(cfg.provider)+
+    " 尚未設定・不可用：請到「設定・同步」填自己的 Key"+
+    (cfg.provider==="meta"?"與 Llama API 位址":"")+"，或手工補錄。";render();return}
   if(!draft.photos.length)return;
   draft.busy=true;draft.error="";render();
   try{
     var text="";
-    if(cfg.provider==="openai"){
-      var content=[{type:"text",text:aiPrompt()}].concat(draft.photos.map(function(p){
-        return{type:"image_url",image_url:{url:p.dataUrl}}}));
-      var r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},
-        body:JSON.stringify({model:cfg.model||"gpt-4o-mini",
-          messages:[{role:"user",content:content}]})});
-      var j=await r.json().catch(function(){return{}});
-      if(!r.ok)throw new Error((j.error&&j.error.message)||("AI 服務回應錯誤（HTTP "+r.status+"）"));
-      text=j.choices&&j.choices[0]&&j.choices[0].message?j.choices[0].message.content:"";
-    }else{
+    if(cfg.provider==="gemini"){
       var parts=[{text:aiPrompt()}].concat(draft.photos.map(function(p){
         return{inline_data:{mime_type:"image/jpeg",data:p.dataUrl.split(",")[1]||""}}}));
-      var model=cfg.model||"gemini-2.0-flash";
+      var model=cfg.models.gemini.trim()||AI_DEFAULT_MODEL.gemini;
       var r2=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+
         encodeURIComponent(model)+":generateContent",{method:"POST",
-        headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},
+        headers:{"Content-Type":"application/json","x-goog-api-key":cfg.keys.gemini.trim()},
         body:JSON.stringify({contents:[{parts:parts}],
           generationConfig:{responseMimeType:"application/json"}})});
       var j2=await r2.json().catch(function(){return{}});
@@ -675,6 +748,22 @@ async function identify(){
       var cand=j2.candidates&&j2.candidates[0];
       text=cand&&cand.content&&cand.content.parts?
         cand.content.parts.map(function(p){return p.text||""}).join(""):"";
+    }else{
+      /* OpenAI 相容：OpenAI / Grok（xAI）/ Meta Llama API（自填位址） */
+      var endpoint=cfg.provider==="openai"?"https://api.openai.com/v1/chat/completions":
+        cfg.provider==="grok"?"https://api.x.ai/v1/chat/completions":
+        (function(){var b=cfg.metaBaseUrl.trim().replace(/\/+$/,"");
+          return /\/chat\/completions$/.test(b)?b:b+"/chat/completions"})();
+      var content=[{type:"text",text:aiPrompt()}].concat(draft.photos.map(function(p){
+        return{type:"image_url",image_url:{url:p.dataUrl}}}));
+      var r=await fetch(endpoint,{method:"POST",
+        headers:{"Content-Type":"application/json",
+          "Authorization":"Bearer "+cfg.keys[cfg.provider].trim()},
+        body:JSON.stringify({model:cfg.models[cfg.provider].trim()||AI_DEFAULT_MODEL[cfg.provider],
+          messages:[{role:"user",content:content}]})});
+      var j=await r.json().catch(function(){return{}});
+      if(!r.ok)throw new Error((j.error&&j.error.message)||("AI 服務回應錯誤（HTTP "+r.status+"）"));
+      text=j.choices&&j.choices[0]&&j.choices[0].message?j.choices[0].message.content:"";
     }
     var out=parseAiJson(text);
     draft.summary=out.summary;
@@ -721,13 +810,14 @@ function saveDraft(){
 /* ================= 台賬 ================= */
 function ledgerHtml(){
   var rows=filteredHazards(),groups=[];
-  rows.forEach(function(h){var label=fmtDay(h.createdAt);
-    var g=groups.find(function(x){return x.label===label});
-    if(!g){g={label:label,rows:[]};groups.push(g)}g.rows.push(h)});
-  var h='<h2 class="sec">隱患台賬</h2><p class="sub">通報 → 維修 → 主管確認；點任一條查看照片、指派人員或更新流程。'+
+  if(F.sort!=="newest"){if(rows.length)groups=[{label:"依所選排序",rows:rows}]}
+  else rows.forEach(function(h){var label=fmtDay(h.createdAt);
+    var g=groups[groups.length-1];
+    if(!g||g.label!==label){g={label:label,rows:[]};groups.push(g)}g.rows.push(h)});
+  var h='<h2 class="sec">隱患台賬</h2><p class="sub">通報 → 維修 → 主管；點任一條查看照片、指派人員或更新流程。'+
     '跨裝置查看請先在「設定・同步」設定 Supabase，或匯出 JSON 帶到另一台裝置匯入。</p>';
   h+='<div class="panel">'+filterBarHtml()+'</div>';
-  h+='<p class="hint" role="status">共 '+rows.length+' 條（時間倒序）</p>';
+  h+='<p class="hint" role="status">共 '+rows.length+' 條'+(F.overdueOnly?"（只看逾期）":"")+'</p>';
   if(!rows.length)
     h+='<div class="empty"><b>'+(S.hazards.length?"查無符合條件的隱患":"台賬尚無記錄")+'</b>'+
        (S.hazards.length?"調整關鍵詞或日期，或清除篩選再看。":"到「拍照識別」上傳照片或手工補錄第一條。")+
@@ -746,7 +836,7 @@ function bindLedger(){
   });
   var c=$("btn-clear-f");
   if(c)c.addEventListener("click",function(){
-    F={keyword:"",preset:"all",dateFrom:"",dateTo:"",riskLevel:"",status:"",workflow:"",department:"",category:""};render()});
+    F=emptyFilters();render()});
 }
 /* ================= 詳情（流程分類／指派／編輯／刪除） ================= */
 var detailId=null,detailEditing=false,detailConfirmDelete=false;
@@ -779,24 +869,26 @@ function renderDetail(){
      riskChip(h.riskLevel)+wfChip(h.workflow)+'<span>'+esc(h.category)+'</span><span>'+fmtDT(h.createdAt)+'</span>'+
      '<span>'+(h.source==="ai"?"AI識別":"手工補錄")+'</span>'+
      (h.reporter?'<span>通報人：'+esc(personLabel(h.reporter,h.reporterTitle))+'</span>':"")+'</p>';
+  if(overdueDays(h)>0)s+='<p class="msg err on" role="alert">已逾期 '+overdueDays(h)+' 天（'+
+    esc(h.riskLevel)+'風險應於 '+SLA_DAYS[h.riskLevel]+' 天內結案），請優先處理</p>';
   if(!detailEditing){
     if(h.department||h.location)
       s+='<p>地點：'+esc([h.department,h.location].filter(Boolean).join("・"))+'</p>';
     s+='<dl class="trio">'+
       '<div><dt>通報</dt><dd>'+esc(personLabel(h.reporter,h.reporterTitle))+'</dd></div>'+
       '<div><dt>維修負責人</dt><dd>'+esc(personLabel(h.assigneeName,h.assigneeTitle))+'</dd></div>'+
-      '<div><dt>主管確認</dt><dd>'+esc(personLabel(h.supervisorName,h.supervisorTitle))+
-      (h.confirmedAt?'<span style="display:block;font-size:12px;color:var(--low)">已於 '+fmtDT(h.confirmedAt)+' 確認結案</span>':"")+
+      '<div><dt>主管</dt><dd>'+esc(personLabel(h.supervisorName,h.supervisorTitle))+
+      (h.confirmedAt?'<span style="display:block;font-size:12px;color:var(--low)">已於 '+fmtDT(h.confirmedAt)+' 結案</span>':"")+
       '</dd></div></dl>';
     if(h.description)s+='<h4>隱患描述</h4><p style="white-space:pre-wrap">'+esc(h.description)+'</p>';
     if(h.suggestion)s+='<h4>整改建議</h4><p style="white-space:pre-wrap">'+esc(h.suggestion)+'</p>';
     if(h.note)s+='<h4>現場補充</h4><p style="white-space:pre-wrap">'+esc(h.note)+'</p>';
-    s+='<h4>處理流程：通報 → 維修 → 主管確認</h4><div class="wfgrid" role="group" aria-label="處理流程分類">'+
+    s+='<h4>處理流程：通報 → 維修 → 主管 → 已結案</h4><div class="wfgrid" role="group" aria-label="處理流程分類">'+
        WORKFLOWS.map(function(w){return '<button type="button" data-d-wf="'+w+'" aria-pressed="'+(h.workflow===w)+'">'+WF_LABEL[w]+'</button>'}).join("")+'</div>';
     s+='<div class="grid g2" style="margin-top:14px">'+
       '<label class="f"><span>維修負責人（名冊）</span><select id="d-assignee" aria-label="維修負責人">'+
         personOptions("canRepair",h.assigneeName,h.assigneeTitle,"未指派（先到名冊建立維修人員）")+'</select></label>'+
-      '<label class="f"><span>主管確認人（名冊）</span><select id="d-supervisor" aria-label="主管確認人">'+
+      '<label class="f"><span>主管（名冊）</span><select id="d-supervisor" aria-label="主管">'+
         personOptions("canConfirm",h.supervisorName,h.supervisorTitle,"未指派（先到名冊建立主管）")+'</select></label></div>';
   }else{
     s+='<div class="grid" style="margin-top:10px">'+
@@ -836,7 +928,7 @@ function renderDetail(){
   var su=$("d-supervisor");
   if(su)su.addEventListener("change",function(){var p=decodePerson(su.value);
     updateHazard(h,{supervisorName:p.name,supervisorTitle:p.title});
-    toast(p.name?"主管確認人："+personLabel(p.name,p.title):"已取消指派主管");renderDetail()});
+    toast(p.name?"主管："+personLabel(p.name,p.title):"已取消指派主管");renderDetail()});
   var sv=$("d-save");
   if(sv)sv.addEventListener("click",function(){
     if(!val("d-title").trim()){toast("請填寫隱患名稱");return}
@@ -856,55 +948,116 @@ function renderDetail(){
     saveState();toast("已刪除這條隱患");closeDetail()});
 }
 /* ================= 人員名冊（含職稱） ================= */
-var roster={keyword:"",department:"",role:"",form:null,error:"",confirmDeleteId:null};
-function blankPerson(){return{id:null,name:"",title:"",department:"",extension:"",
-  canReport:true,canRepair:false,canConfirm:false,active:true}}
+var roster={keyword:"",department:"",role:"",tab:"roster",form:null,error:"",confirmDeleteId:null};
+var ROLE_PERMISSIONS=[["通報","拍照識別、保存隱患、被指派為通報人"],
+  ["維修","被指派維修負責人、更新整改進度"],
+  ["主管","被指派主管、確認整改並結案"],
+  ["管理員","管理人員名冊與帳號、啟停用帳號、刪除記錄、匯出台賬"]];
+function roleBadges(p){return[p.canReport?"通報":"",p.canRepair?"維修":"",
+  p.canConfirm?"主管":"",p.isAdmin?"管理員":""].filter(Boolean)}
+function blankPerson(){return{id:null,name:"",title:"",department:"",extension:"",username:"",
+  canReport:true,canRepair:false,canConfirm:false,isAdmin:false,active:true}}
 function rosterRows(){
   var kw=roster.keyword.trim().toLowerCase();
   return S.personnel.filter(function(p){
     if(roster.department&&p.department!==roster.department)return false;
     if(roster.role&&!p[roster.role])return false;
-    if(kw&&[p.name,p.title,p.department].join(" ").toLowerCase().indexOf(kw)<0)return false;
+    if(kw&&[p.name,p.title,p.department,p.username||""].join(" ").toLowerCase().indexOf(kw)<0)return false;
     return true;
   }).sort(function(a,b){return (a.department+a.name).localeCompare(b.department+b.name,"zh-Hant")});
 }
+function personFormHtml(f){
+  var h='<section class="panel" style="border:2px solid var(--accent);margin-top:14px" aria-label="'+
+    (f.id?"編輯人員":"新增人員")+'"><h3>'+(f.id?"編輯人員":"新增人員")+'</h3><div class="grid g2">'+
+    '<label class="f"><span>姓名 *</span><input type="text" id="r-name" placeholder="姓名" value="'+esc(f.name)+'"></label>'+
+    '<label class="f"><span>職稱</span><input type="text" id="r-title" list="title-list" placeholder="主任、護理長、組長…" value="'+esc(f.title)+'">'+
+    '<datalist id="title-list">'+TITLE_SUGGESTIONS.map(function(t){return '<option value="'+t+'">'}).join("")+'</datalist></label>'+
+    '<label class="f"><span>科室單位</span>'+deptSelect("r-pdept",f.department)+'</label>'+
+    '<label class="f"><span>分機／聯絡方式</span><input type="text" id="r-ext" placeholder="例如：分機 1234" value="'+esc(f.extension)+'"></label>'+
+    '<label class="f"><span>系統帳號（選填，填了即建立管理帳號）</span>'+
+    '<input type="text" id="r-username" placeholder="例如：admin" autocomplete="off" spellcheck="false" value="'+esc(f.username||"")+'">'+
+    '<span class="hint">帳號不可與他人重複；留空表示只建名冊、不建帳號。公版無伺服器登入，帳號為系統內身分與權限標記，不另設密碼。</span></label>'+
+    '</div><p style="font-weight:700;margin:14px 0 6px">可擔任角色（可複選）</p><div class="roles">'+
+    [["canReport","通報"],["canRepair","維修"],["canConfirm","主管"],["isAdmin","管理員"]].map(function(x){
+      return '<label class="'+(f[x[0]]?"on":"")+'"><input type="checkbox" data-r-flag="'+x[0]+'" '+
+        (f[x[0]]?"checked":"")+'>'+x[1]+'</label>'}).join("")+
+    '</div><label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700;cursor:pointer">'+
+    '<input type="checkbox" id="r-active" '+(f.active?"checked":"")+'>啟用（停用後不出現在指派選單）</label>';
+  if(roster.error)h+='<p class="msg err on" role="alert">'+esc(roster.error)+'</p>';
+  h+='<div class="btnrow"><button type="button" class="btn primary" id="r-save" style="flex:1">'+
+     (f.id?"保存修改":"加入名冊")+'</button><button type="button" class="btn" id="r-cancel">取消</button></div></section>';
+  return h;
+}
+function accountsHtml(){
+  var accounts=S.personnel.filter(function(p){return p.username});
+  var without=S.personnel.filter(function(p){return !p.username});
+  var h='<section aria-label="帳號管理"><div class="panel"><h3>管理帳號</h3>'+
+    '<p class="hint">每位人員可建立一個系統帳號並設定角色權限（通報／維修／主管／管理員），'+
+    '停用的帳號不會出現在指派選單。公版資料只存本機瀏覽器、無伺服器登入，這裡管理的是系統內的帳號身分與權限，不另設密碼。</p>'+
+    '<div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:10px">'+
+    [["帳號總數",accounts.length],["啟用中",accounts.filter(function(p){return p.active}).length],
+     ["已停用",accounts.filter(function(p){return !p.active}).length],
+     ["管理員",accounts.filter(function(p){return p.isAdmin}).length]]
+    .map(function(x){return '<div style="background:var(--surface2);border-radius:12px;padding:10px 4px;text-align:center">'+
+      '<div style="font-size:22px;font-weight:900">'+x[1]+'</div><div class="hint" style="font-weight:700">'+x[0]+'</div></div>'}).join("")+
+    '</div><button type="button" class="btn primary big" id="r-new-admin" style="margin-top:12px">建立管理員帳號</button></div>';
+  h+='<div class="panel"><h3>角色權限</h3><table class="matrix"><tbody>'+
+     ROLE_PERMISSIONS.map(function(x){return '<tr><th style="width:84px;white-space:nowrap">'+x[0]+
+       '</th><td style="color:var(--dim)">'+x[1]+'</td></tr>'}).join("")+'</tbody></table></div>';
+  h+='<h3 style="margin:18px 0 10px">已建帳號（'+accounts.length+'）</h3>';
+  if(!accounts.length)
+    h+='<div class="empty">尚無帳號。點上方「建立管理員帳號」，或從下方人員建立帳號。</div>';
+  accounts.forEach(function(p){
+    h+='<div class="person"'+(p.active?"":' style="opacity:.55"')+'><div style="flex:1;min-width:0">'+
+      '<span class="nm">'+esc(p.username)+'</span> <span class="hint" style="font-weight:700">'+
+      esc(personLabel(p.name,p.title))+'</span>'+
+      (p.active?"":' <span class="chip manual">已停用</span>')+
+      '<div class="hint">'+esc(p.department||"未填科室")+'</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+roleBadges(p).map(function(b){
+        return '<span class="chip '+(b==="管理員"?"ai":"manual")+'">'+b+'</span>'}).join("")+'</div></div>'+
+      '<div style="display:flex;flex-direction:column;gap:6px">'+
+      '<button type="button" class="btn'+(p.active?" danger":"")+'" data-r-toggle="'+p.id+'" aria-label="'+
+        (p.active?"停用":"啟用")+'帳號：'+esc(p.username)+'">'+(p.active?"停用":"啟用")+'</button>'+
+      '<button type="button" class="btn" data-r-edit="'+p.id+'">編輯</button></div></div>';
+  });
+  if(without.length){
+    h+='<h3 style="margin:18px 0 10px">尚未建帳號的人員（'+without.length+'）</h3>';
+    without.forEach(function(p){
+      h+='<div class="person"><div style="flex:1;min-width:0"><span class="nm">'+
+        esc(personLabel(p.name,p.title))+'</span><div class="hint">'+
+        esc([p.department,roleBadges(p).join("／")].filter(Boolean).join("・"))+'</div></div>'+
+        '<button type="button" class="btn ink" data-r-edit="'+p.id+'" aria-label="為 '+esc(p.name)+
+        ' 建立帳號">建立帳號</button></div>';
+    });
+  }
+  return h+'</section>';
+}
 function rosterHtml(){
   var rows=rosterRows(),f=roster.form;
-  var h='<h2 class="sec">人員名冊</h2><p class="sub">建立各科室人員與職稱（主任、護理長…），並標記可擔任通報、維修或主管確認；拍照記錄與隱患詳情即可直接指派。名冊只存本機。</p>';
+  var accountCount=S.personnel.filter(function(p){return p.username}).length;
+  var h='<h2 class="sec">人員名冊</h2><p class="sub">建立各科室人員與職稱（主任、護理長…），並標記可擔任通報、維修、主管或管理員；拍照記錄與隱患詳情即可直接指派。名冊只存本機。</p>';
   h+='<div class="btnrow" style="margin:0 0 14px"><button type="button" class="btn primary" id="r-new">＋ 新增人員</button>'+
      '<span class="hint" role="status">共 '+rows.length+' 人</span></div>';
-  h+='<div class="grid g2"><input type="search" id="r-kw" placeholder="搜尋姓名、職稱或科室…" aria-label="搜尋名冊" value="'+esc(roster.keyword)+'">'+
+  h+='<div class="subtabs" role="tablist" aria-label="名冊與帳號">'+
+     '<button type="button" role="tab" data-r-tab="roster" aria-selected="'+(roster.tab==="roster")+'">人員名冊</button>'+
+     '<button type="button" role="tab" data-r-tab="accounts" aria-selected="'+(roster.tab==="accounts")+'">帳號管理'+
+     (accountCount?'（'+accountCount+'）':"")+'</button></div>';
+  if(f)h+=personFormHtml(f);
+  if(roster.tab==="accounts")return h+accountsHtml();
+  h+='<div class="grid g2"><input type="search" id="r-kw" placeholder="搜尋姓名、職稱、科室或帳號…" aria-label="搜尋名冊" value="'+esc(roster.keyword)+'">'+
      deptSelect("r-dept",roster.department,"全部科室單位")+'</div>';
   h+='<div class="filters"><div class="row" role="group" aria-label="依角色篩選名冊">'+
-     [["","全部角色"],["canReport","通報人員"],["canRepair","維修人員"],["canConfirm","主管確認"]]
+     [["","全部角色"],["canReport","通報人員"],["canRepair","維修人員"],["canConfirm","主管"],["isAdmin","管理員"]]
      .map(function(x){return '<button type="button" class="pill" data-r-role="'+x[0]+'" aria-pressed="'+(roster.role===x[0])+'">'+x[1]+'</button>'}).join("")+'</div></div>';
-  if(f){
-    h+='<section class="panel" style="border:2px solid var(--accent);margin-top:14px" aria-label="'+(f.id?"編輯人員":"新增人員")+'">'+
-      '<h3>'+(f.id?"編輯人員":"新增人員")+'</h3><div class="grid g2">'+
-      '<label class="f"><span>姓名 *</span><input type="text" id="r-name" placeholder="姓名" value="'+esc(f.name)+'"></label>'+
-      '<label class="f"><span>職稱</span><input type="text" id="r-title" list="title-list" placeholder="主任、護理長、組長…" value="'+esc(f.title)+'">'+
-      '<datalist id="title-list">'+TITLE_SUGGESTIONS.map(function(t){return '<option value="'+t+'">'}).join("")+'</datalist></label>'+
-      '<label class="f"><span>科室單位</span>'+deptSelect("r-pdept",f.department)+'</label>'+
-      '<label class="f"><span>分機／聯絡方式</span><input type="text" id="r-ext" placeholder="例如：分機 1234" value="'+esc(f.extension)+'"></label>'+
-      '</div><p style="font-weight:700;margin:14px 0 6px">可擔任角色（可複選）</p><div class="roles">'+
-      [["canReport","通報"],["canRepair","維修"],["canConfirm","主管確認"]].map(function(x){
-        return '<label class="'+(f[x[0]]?"on":"")+'"><input type="checkbox" data-r-flag="'+x[0]+'" '+(f[x[0]]?"checked":"")+'>'+x[1]+'</label>'}).join("")+
-      '</div><label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700;cursor:pointer">'+
-      '<input type="checkbox" id="r-active" '+(f.active?"checked":"")+'>啟用（停用後不出現在指派選單）</label>';
-    if(roster.error)h+='<p class="msg err on" role="alert">'+esc(roster.error)+'</p>';
-    h+='<div class="btnrow"><button type="button" class="btn primary" id="r-save" style="flex:1">'+
-       (f.id?"保存修改":"加入名冊")+'</button><button type="button" class="btn" id="r-cancel">取消</button></div></section>';
-  }
   h+='<div style="margin-top:14px">';
   if(!rows.length)h+='<div class="empty"><b>'+(S.personnel.length?"查無符合條件的人員":"名冊尚無人員")+'</b>'+
-    (S.personnel.length?"調整關鍵詞或篩選再看。":"先新增通報、維修與主管（含職稱），記錄時就能直接指派。")+'</div>';
+    (S.personnel.length?"調整關鍵詞或篩選再看。":"先新增通報、維修、主管與管理員（含職稱與帳號），記錄時就能直接指派。")+'</div>';
   rows.forEach(function(p){
-    var badges=[p.canReport?"通報":"",p.canRepair?"維修":"",p.canConfirm?"主管確認":""].filter(Boolean);
     h+='<div class="person"><div style="flex:1;min-width:0"><span class="nm">'+esc(personLabel(p.name,p.title))+'</span>'+
       (p.active?"":' <span class="chip manual">已停用</span>')+
-      '<div class="hint">'+esc([p.department,p.extension].filter(Boolean).join("・")||"未填科室")+'</div>'+
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+badges.map(function(b){
-        return '<span class="chip ai">'+b+'</span>'}).join("")+'</div></div>';
+      '<div class="hint">'+esc([p.department,p.extension,p.username?"帳號 "+p.username:"未建帳號"].filter(Boolean).join("・")||"未填科室")+'</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+roleBadges(p).map(function(b){
+        return '<span class="chip '+(b==="管理員"?"ai":"manual")+'">'+b+'</span>'}).join("")+'</div></div>';
     if(roster.confirmDeleteId===p.id)
       h+='<div><p style="font-weight:800;margin:0 0 6px">確定刪除？</p>'+
          '<button type="button" class="btn danger" data-r-del-yes="'+p.id+'">確定刪除</button> '+
@@ -921,15 +1074,29 @@ function syncPersonForm(){
   if(!roster.form)return;
   roster.form.name=val("r-name");roster.form.title=val("r-title");
   roster.form.department=val("r-pdept");roster.form.extension=val("r-ext");
+  roster.form.username=val("r-username");
   var a=$("r-active");if(a)roster.form.active=a.checked;
 }
 function bindRoster(){
   $("r-new").addEventListener("click",function(){roster.form=blankPerson();roster.error="";render()});
+  document.querySelectorAll("[data-r-tab]").forEach(function(b){
+    b.addEventListener("click",function(){roster.tab=b.getAttribute("data-r-tab");render()})});
+  var na=$("r-new-admin");
+  if(na)na.addEventListener("click",function(){
+    roster.form=Object.assign(blankPerson(),{username:"admin",canReport:true,canRepair:true,
+      canConfirm:true,isAdmin:true});
+    roster.error="";render();window.scrollTo(0,0)});
+  document.querySelectorAll("[data-r-toggle]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var p=S.personnel.find(function(x){return x.id===Number(b.getAttribute("data-r-toggle"))});
+      if(!p)return;p.active=!p.active;saveState();
+      toast(p.active?"已啟用 "+p.username:"已停用 "+p.username+"（不出現在指派選單）");render()})});
   var kw=$("r-kw");
-  kw.addEventListener("input",function(){roster.keyword=kw.value;
+  if(kw)kw.addEventListener("input",function(){roster.keyword=kw.value;
     var pos=kw.selectionStart;render();var k2=$("r-kw");k2.focus();
     try{k2.setSelectionRange(pos,pos)}catch(e){}});
-  $("r-dept").addEventListener("change",function(){roster.department=this.value;render()});
+  var rd=$("r-dept");
+  if(rd)rd.addEventListener("change",function(){roster.department=this.value;render()});
   document.querySelectorAll("[data-r-role]").forEach(function(b){
     b.addEventListener("click",function(){roster.role=b.getAttribute("data-r-role");render()})});
   document.querySelectorAll("[data-r-flag]").forEach(function(c){
@@ -939,8 +1106,15 @@ function bindRoster(){
   if(sv)sv.addEventListener("click",function(){
     syncPersonForm();var f=roster.form;
     if(!f.name.trim()){roster.error="請填寫姓名";render();return}
-    if(!f.canReport&&!f.canRepair&&!f.canConfirm){
-      roster.error="請至少勾選一個角色：通報、維修或主管確認";render();return}
+    if(!f.canReport&&!f.canRepair&&!f.canConfirm&&!f.isAdmin){
+      roster.error="請至少勾選一個角色：通報、維修、主管或管理員";render();return}
+    f.username=(f.username||"").trim();
+    if(f.username&&!/^[A-Za-z0-9_.-]{2,32}$/.test(f.username)){
+      roster.error="帳號需 2–32 字，只能用英文、數字與 _ . -";render();return}
+    if(f.username){
+      var dupe=S.personnel.find(function(p){return p.username===f.username&&p.id!==f.id});
+      if(dupe){roster.error="帳號「"+f.username+"」已被 "+dupe.name+" 使用，請換一個帳號";render();return}
+    }
     f.name=f.name.trim();f.title=f.title.trim();f.extension=f.extension.trim();
     if(f.id){
       var i=S.personnel.findIndex(function(p){return p.id===f.id});
@@ -971,7 +1145,7 @@ function bindRoster(){
 /* ================= 電腦端台賬下載（CSV／Excel／列印） ================= */
 var EXPORT_HEADERS=["編號","記錄時間","隱患名稱","隱患描述","類別","風險等級","整改建議","狀態",
   "流程分類","科室單位","地點","通報人","通報人職稱","維修負責人","維修負責人職稱",
-  "主管確認人","主管確認人職稱","主管確認時間","來源","照片數"];
+  "主管","主管職稱","主管結案時間","來源","照片數"];
 function exportRows(rows){return rows.map(function(h){return[
   String(h.id),fmtDT(h.createdAt),h.title,h.description,h.category,h.riskLevel,h.suggestion,
   h.status,WF_LABEL[h.workflow]||h.workflow,h.department,h.location,h.reporter,h.reporterTitle,
@@ -1010,7 +1184,8 @@ function desktopHtml(){
   var h='<h2 class="sec">電腦端台賬下載</h2><p class="sub">表格篩選後匯出 CSV／Excel 或列印；匯出範圍即目前篩選結果。資料在本機，換電腦請用 JSON 備份或 Supabase 同步帶過來。</p>';
   h+='<div class="grid stats no-print">'+
     [["台賬總數",st.total,""],["通報待派修",st.reported,""],["維修中",st.repairing,""],
-     ["待主管確認",st.awaiting,""],["主管已確認結案",st.closed,""],["高風險未完成",st.highOpen,"alert"]]
+     ["待主管",st.awaiting,""],["主管結案",st.closed,""],["高風險未完成",st.highOpen,"alert"],
+     ["逾期未結案",st.overdue,"alert"],["近 7 天新增",st.newThisWeek,""],["結案率",st.closeRate,""]]
     .map(function(x){return '<div class="stat '+x[2]+'"><div class="l">'+x[0]+'</div><div class="n">'+x[1]+'</div></div>'}).join("")+'</div>';
   if(!printMode){
     h+='<div class="panel no-print" style="margin-top:14px">'+filterBarHtml()+
@@ -1025,7 +1200,7 @@ function desktopHtml(){
       '<button type="button" class="btn primary" id="btn-print-exit">退出列印版面</button></div>';
   }
   h+='<div class="tblwrap" style="margin-top:14px"><div style="padding:12px 16px;border-bottom:1px solid var(--border)">'+
-     '<b>隱患台賬</b><div class="hint">共 '+rows.length+' 條・時間倒序'+
+     '<b>隱患台賬</b><div class="hint">共 '+rows.length+' 條'+(F.overdueOnly?"・只看逾期":"")+'・逾期判準高 3／中 7／低 14 天'+
      (F.keyword?"・關鍵詞「"+esc(F.keyword)+"」":"")+'</div></div>';
   if(!rows.length){
     h+='<div class="empty" style="border:none"><b>查無符合條件的隱患</b>'+
@@ -1065,7 +1240,7 @@ function bindDesktop(){
   var pe=$("btn-print-exit");if(pe)pe.addEventListener("click",function(){printMode=false;render()});
   var cf=$("btn-clear-f2");
   if(cf)cf.addEventListener("click",function(){
-    F={keyword:"",preset:"all",dateFrom:"",dateTo:"",riskLevel:"",status:"",workflow:"",department:"",category:""};render()});
+    F=emptyFilters();render()});
 }
 /* ================= 設定：AI 自備 Key／JSON／Supabase ================= */
 var SB_TABLE="huiyan_state";
@@ -1113,21 +1288,46 @@ function settingsHtml(){
   var cfg=aiCfg(),sb=sbCfg();
   var h='<h2 class="sec">設定・同步</h2><p class="sub">AI Key 與 Supabase 設定只存本機瀏覽器，不含在 JSON 備份與雲端資料中。</p>';
   /* A. AI */
-  h+='<section class="panel"><h3>A. AI 識別（自備免費 Key）</h3>'+
-    '<p class="hint">本公版不包任何 Key。建議用 Google AI Studio 的免費 Gemini Key：到 aistudio.google.com 以 Google 帳號登入 → Get API key → 建立後貼到下方。'+
-    'Key 只存在這台裝置的瀏覽器，識別時由瀏覽器直接送給服務商，費用／額度計入你自己的帳戶。沒有 Key 時，「拍照識別」頁可全程手工記錄。</p>'+
-    '<div class="grid g2" style="margin-top:10px">'+
-    '<label class="f"><span>服務商</span><select id="ai-provider">'+
-      '<option value="gemini"'+(cfg.provider==="gemini"?" selected":"")+'>Google Gemini（有免費額度）</option>'+
-      '<option value="openai"'+(cfg.provider==="openai"?" selected":"")+'>OpenAI</option></select></label>'+
-    '<label class="f"><span>模型（可不填，用預設）</span><input type="text" id="ai-model" placeholder="'+
-      (cfg.provider==="openai"?"gpt-4o-mini":"gemini-2.0-flash")+'" value="'+esc(cfg.model)+'"></label></div>'+
-    '<label class="f" style="margin-top:10px"><span>你的 API Key</span><span class="keyrow">'+
-      '<input type="password" id="ai-key" placeholder="貼上你自己的 Key" autocomplete="off" spellcheck="false" value="'+esc(cfg.key)+'">'+
-      '<button type="button" class="btn" id="ai-key-toggle">顯示</button></span></label>'+
+  function keyField(id,label,placeholder,value){
+    return '<label class="f" style="margin-top:10px"><span>'+label+'</span><span class="keyrow">'+
+      '<input type="password" id="'+id+'" placeholder="'+placeholder+'" autocomplete="off" spellcheck="false" value="'+esc(value)+'">'+
+      '<button type="button" class="btn" data-key-toggle="'+id+'">顯示</button></span></label>';
+  }
+  function modelField(id,label,placeholder,value){
+    return '<label class="f" style="margin-top:10px"><span>'+label+'</span>'+
+      '<input type="text" id="'+id+'" placeholder="'+placeholder+'" autocomplete="off" spellcheck="false" value="'+esc(value)+'"></label>';
+  }
+  h+='<section class="panel"><h3>A. AI 識別（自備 Key）</h3>'+
+    '<p class="hint">本公版不包任何 Key。四家服務商的 Key 都只存在這台裝置的瀏覽器，識別時由瀏覽器直接送給服務商，費用／額度計入你自己的帳戶；無 Key 的服務商標示「未設定・不可用」，不會假裝識別。沒有 Key 時，「拍照識別」頁可全程手工記錄。</p>'+
+    '<div class="grid" style="grid-template-columns:repeat(2,1fr);margin-top:10px" role="radiogroup" aria-label="選擇 AI 識別服務">'+
+    AI_PROVIDERS.map(function(x){
+      var st=aiStatusText(cfg,x[0]),sel=cfg.provider===x[0];
+      return '<button type="button" role="radio" aria-checked="'+sel+'" data-ai-provider="'+x[0]+'" '+
+        'style="min-height:56px;border-radius:12px;border:1px solid var(--border);font-weight:900;'+
+        (sel?'background:var(--ink);color:var(--on-ink)':'background:var(--bg);color:var(--text)')+'">'+
+        x[1]+'<span style="display:block;font-size:12px;font-weight:800;color:'+
+        (st.indexOf("不可用")>=0?"var(--high)":(sel?"var(--accent)":"var(--low)"))+'">'+st+'</span></button>';
+    }).join("")+'</div>'+
+    '<p class="hint" style="margin-top:8px">目前使用：<b>'+aiProviderLabel(cfg.provider)+'</b>（'+
+      aiStatusText(cfg,cfg.provider)+'）。點上方切換服務商，下方填各家自己的 Key。</p>'+
+    '<h3 style="margin-top:18px">Google Gemini（有免費額度）</h3>'+
+    '<p class="hint">到 aistudio.google.com 以 Google 帳號登入 → Get API key → 建立後貼到下方。</p>'+
+    keyField("ai-key-gemini","Gemini API Key","貼上你自己的 Gemini Key",cfg.keys.gemini)+
+    modelField("ai-model-gemini","Gemini 模型（可不填，用預設）",AI_DEFAULT_MODEL.gemini,cfg.models.gemini)+
+    '<h3 style="margin-top:18px">OpenAI</h3>'+
+    keyField("ai-key-openai","OpenAI API Key","貼上你自己的 OpenAI Key",cfg.keys.openai)+
+    modelField("ai-model-openai","OpenAI 模型（需支援圖片，可不填）",AI_DEFAULT_MODEL.openai,cfg.models.openai)+
+    '<h3 style="margin-top:18px">Grok（xAI）</h3>'+
+    keyField("ai-key-grok","Grok API Key（xai-…）","貼上你自己的 xAI API Key",cfg.keys.grok)+
+    modelField("ai-model-grok","Grok 模型（需支援圖片）",AI_DEFAULT_MODEL.grok,cfg.models.grok)+
+    '<h3 style="margin-top:18px">Meta AI（Llama API）</h3>'+
+    '<p class="hint">Meta 未提供一般公開 API，需填入你取得的 Llama API 位址、模型與 Key，三者齊全才可用。</p>'+
+    keyField("ai-key-meta","Meta API Key","貼上你取得的 Llama API Key",cfg.keys.meta)+
+    '<label class="f" style="margin-top:10px"><span>API 位址（OpenAI 相容，例：https://api.llama.com/v1）</span>'+
+    '<input type="url" id="ai-meta-base" placeholder="https://…/v1" autocomplete="off" spellcheck="false" value="'+esc(cfg.metaBaseUrl)+'"></label>'+
+    modelField("ai-model-meta","Meta 模型（需支援圖片）",AI_DEFAULT_MODEL.meta,cfg.models.meta)+
     '<div class="btnrow"><button type="button" class="btn primary" id="ai-save">儲存 Key 到本機</button>'+
-    '<button type="button" class="btn danger" id="ai-clear">清除 Key</button>'+
-    '<span class="hint">'+(cfg.key?"目前狀態：已儲存於本機":"目前狀態：未設定（手工記錄模式）")+'</span></div>';
+    '<button type="button" class="btn danger" id="ai-clear">清除全部 Key</button></div>';
   if(setMsg.ai)h+='<p class="msg '+setMsg.aiKind+' on" role="status">'+esc(setMsg.ai)+'</p>';
   h+='</section>';
   /* B. JSON */
@@ -1184,7 +1384,8 @@ function applyPackage(d){
     photos:d.photos||{},nextId:d.nextId||1,nextPersonId:d.nextPersonId||1,
     updatedAt:d.updatedAt||null});
   /* 校正流水號，避免匯入後編號重複 */
-  S.hazards.forEach(function(h){if(h.id>=S.nextId)S.nextId=h.id+1});
+  S.hazards.forEach(function(h){h.workflow=normalizeWorkflow(h.workflow);if(h.id>=S.nextId)S.nextId=h.id+1});
+  S.personnel.forEach(function(x){x.username=x.username||"";x.isAdmin=!!x.isAdmin});
   S.personnel.forEach(function(p){if(p.id>=S.nextPersonId)S.nextPersonId=p.id+1});
   saveState();
 }
@@ -1247,21 +1448,37 @@ function bindSettings(){
     b.addEventListener("click",function(){var el=$(id);
       el.type=el.type==="password"?"text":"password";
       b.textContent=el.type==="password"?"顯示":"隱藏"})}
-  toggle("ai-key","ai-key-toggle");toggle("sb-key","sb-key-toggle");
-  $("ai-provider").addEventListener("change",function(){
-    var cfg=aiCfg();
-    localStorage.setItem(LS_AI,JSON.stringify({provider:this.value,model:val("ai-model").trim(),key:val("ai-key").trim()}));
-    render()});
+  toggle("sb-key","sb-key-toggle");
+  document.querySelectorAll("[data-key-toggle]").forEach(function(b){
+    b.addEventListener("click",function(){var el=$(b.getAttribute("data-key-toggle"));
+      el.type=el.type==="password"?"text":"password";
+      b.textContent=el.type==="password"?"顯示":"隱藏"})});
+  function readAiForm(provider){
+    return{provider:provider||aiCfg().provider,
+      keys:{gemini:val("ai-key-gemini").trim(),openai:val("ai-key-openai").trim(),
+        grok:val("ai-key-grok").trim(),meta:val("ai-key-meta").trim()},
+      models:{gemini:val("ai-model-gemini").trim(),openai:val("ai-model-openai").trim(),
+        grok:val("ai-model-grok").trim(),meta:val("ai-model-meta").trim()},
+      metaBaseUrl:val("ai-meta-base").trim()};
+  }
+  document.querySelectorAll("[data-ai-provider]").forEach(function(b){
+    b.addEventListener("click",function(){
+      localStorage.setItem(LS_AI,JSON.stringify(readAiForm(b.getAttribute("data-ai-provider"))));
+      render()})});
   $("ai-save").addEventListener("click",function(){
-    var key=val("ai-key").trim();
-    localStorage.setItem(LS_AI,JSON.stringify({provider:val("ai-provider"),
-      model:val("ai-model").trim(),key:key}));
-    setMsg.ai=key?"AI Key 已存於本機瀏覽器，可到「拍照識別」上傳照片識別。":
-      "已儲存（未填 Key）：目前為手工記錄模式。";
-    setMsg.aiKind="ok";render()});
+    var cfg=readAiForm();
+    if(cfg.metaBaseUrl&&!/^https:\/\//i.test(cfg.metaBaseUrl)&&
+       !/^http:\/\/(localhost|127\.0\.0\.1)/i.test(cfg.metaBaseUrl)){
+      setMsg.ai="Meta API 位址必須是 https 開頭，未儲存。";setMsg.aiKind="err";render();return}
+    localStorage.setItem(LS_AI,JSON.stringify(cfg));
+    setMsg.ai=aiReady(cfg)?
+      aiProviderLabel(cfg.provider)+" 已存於本機瀏覽器，可到「拍照識別」上傳照片識別。":
+      "已儲存。"+aiProviderLabel(cfg.provider)+" 尚未完成設定・不可用"+
+      (cfg.provider==="meta"?"（需 Llama API 位址、模型與 Key）":"（需填 Key）")+"，目前為手工記錄模式。";
+    setMsg.aiKind=aiReady(cfg)?"ok":"warn";render()});
   $("ai-clear").addEventListener("click",function(){
     localStorage.removeItem(LS_AI);
-    setMsg.ai="已清除本機 AI Key，回到手工記錄模式。";setMsg.aiKind="warn";render()});
+    setMsg.ai="已清除本機全部 AI Key，回到手工記錄模式。";setMsg.aiKind="warn";render()});
   $("json-export").addEventListener("click",function(){
     downloadBlob(new Blob([JSON.stringify(buildPackage(),null,2)],{type:"application/json"}),
       "慧眼識患備份-"+todayStr()+".json");

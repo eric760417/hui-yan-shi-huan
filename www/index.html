@@ -223,7 +223,7 @@ footer a{color:inherit}
   <div class="wrap">
     <div class="mark" aria-hidden="true">慧</div>
     <div>
-      <div class="form-no">HAZARD LEDGER · 公版 v1.2.1</div>
+      <div class="form-no">HAZARD LEDGER · 公版 v1.2.2</div>
       <h1>慧眼識患</h1>
       <p>現場拍照，AI 識別隱患，台賬追蹤整改（通報 → 維修 → 主管）</p>
     </div>
@@ -235,7 +235,7 @@ footer a{color:inherit}
 <main class="wrap" id="main"></main>
 <div class="wrap">
   <footer>
-    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），不同裝置預設不同步；可用「設定・同步」匯出 JSON 備份，或填入自有 Supabase 專案後手動上傳／下載。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 識別使用使用者自備的免費 Key（只存本機、不含在任何匯出檔），無 Key 時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知只在本系統內顯示，LINE／簡訊／Email 外部推播未串接。</p>
+    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），已內建公開預設 Supabase 同步專案（開啟即可手動上傳／下載；此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬，正式使用請在「設定・同步」改填自有專案）；也可用 JSON 匯出備份。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 識別使用使用者自備的免費 Key（只存本機、不含在任何匯出檔），無 Key 時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知只在本系統內顯示，LINE／簡訊／Email 外部推播未串接。</p>
     <p>科室單位清單（52 個）為範例編制，其他單位請依貴單位編制以自填方式使用。</p>
     <p>設計方法：unslop by <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">Damir Sokolovsky</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授權致謝。</p>
   </footer>
@@ -327,12 +327,16 @@ function aiStatusText(cfg,p){cfg=cfg||aiCfg();
   if(p==="meta")return (cfg.keys.meta.trim()&&cfg.metaBaseUrl.trim())?"已設定 Key":"未設定・不可用";
   return String(cfg.keys[p]||"").trim()?"已設定 Key":"未設定・不可用";
 }
+/* 公開預設同步專案（作者指定寫入）：任何人開啟本頁即可讀寫雲端同一列
+   （表 huiyan_state、id = main）。可改填自有專案覆蓋；清除設定回復此預設。 */
+var SB_DEFAULT={url:"https://dlxygjikioxvwvyzxkxy.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRseHlnamlraW94dnd2eXp4a3h5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MTQzMDEsImV4cCI6MjExNDA5MDMwMX0.qCnoeUjfs7P7-P9BDF5Tf86begfzNSOvlsYXNxKwRes"};
 function sbCfg(){
   try{var d=JSON.parse(localStorage.getItem(LS_SB)||"null");
-    if(d&&typeof d==="object")return{url:d.url||"",key:d.key||""};
+    if(d&&typeof d==="object"&&(d.url||d.key))return{url:d.url||"",key:d.key||""};
   }catch(e){}
-  return{url:"",key:""};
+  return{url:SB_DEFAULT.url,key:SB_DEFAULT.key};
 }
+function sbIsDefault(cfg){cfg=cfg||sbCfg();return cfg.url===SB_DEFAULT.url&&cfg.key===SB_DEFAULT.key}
 
 /* ================= 唯一管理員（本機密碼鎖） =================
    靜態公版無伺服器：密碼以 PBKDF2 雜湊只存本機、不進 JSON／Supabase 同步包，
@@ -1570,8 +1574,11 @@ function settingsHtml(){
   if(setMsg.json)h+='<p class="msg '+setMsg.jsonKind+' on" role="status">'+esc(setMsg.json)+'</p>';
   h+='</section>';
   /* C. Supabase */
-  h+='<section class="panel"><h3>C. Supabase 雲端同步（自有專案）</h3>'+
-    '<p class="hint">填入你自己的 Supabase 專案 Project URL 與 anon public key，設定只存本機。手機、電腦填同一組設定，即可手動上傳／下載共用同一份資料（表 '+SB_TABLE+'、單列 id = main）。'+
+  h+='<section class="panel"><h3>C. Supabase 雲端同步（內建預設，可更換）</h3>'+
+    '<p class="hint">已內建公開預設專案，開啟即可連線測試／上傳／下載（表 '+SB_TABLE+'、單列 id = main）。'+
+    '<b>警示：預設專案為公開共用，任何人開啟本頁都能讀寫雲端同一列資料，勿上傳含個資的名冊與台賬；正式使用請改填自己醫院的專案。</b>'+
+    '改填自有 Project URL 與 anon public key 按「儲存設定」即覆蓋預設（只存本機）；「清除設定」刪除自訂設定並<b>回復公開預設</b>，不是空白／本機模式。'+
+    '目前使用：<b>'+(sbIsDefault(sb)?"公開預設專案":"自訂專案")+'</b>。'+
     '注意：anon key 持有者可讀寫這份台賬，請只分享給信任的人；<b>絕對不要填 service_role／secret key</b>，本頁會擋下。</p>'+
     '<label class="f" style="margin-top:10px"><span>Project URL</span>'+
     '<input type="url" id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co" autocomplete="off" spellcheck="false" value="'+esc(sb.url)+'"></label>'+
@@ -1584,7 +1591,7 @@ function settingsHtml(){
     '<div class="btnrow"><button type="button" class="btn ink" id="sb-upload">上傳至雲端</button>'+
     '<button type="button" class="btn" id="sb-download">從雲端下載</button></div>';
   if(setMsg.sb)h+='<p class="msg '+setMsg.sbKind+' on" role="status">'+esc(setMsg.sb)+'</p>';
-  h+='<h3 style="margin-top:20px">第一次設定（約 5 分鐘）</h3><ol class="steps">'+
+  h+='<h3 style="margin-top:20px">改用自有專案（約 5 分鐘；預設專案免設定）</h3><ol class="steps">'+
     '<li>到 <b>supabase.com</b> 註冊並建立一個專案（免費方案即可），專案密碼由管理者保管——<b>不要填進本頁</b>。</li>'+
     '<li>左側選單 <b>SQL Editor</b> → New query，貼上下方 SQL 後按 <b>Run</b>，建立資料表 '+SB_TABLE+' 與存取政策。</li>'+
     '<li>左側選單 <b>Project Settings → API</b>，複製 <b>Project URL</b> 與 <b>anon public</b> key。</li>'+
@@ -1721,10 +1728,10 @@ function bindSettings(){
     var v=validateSb();
     if(v.error){setMsg.sb="無法儲存："+v.error;setMsg.sbKind="err";render();return}
     localStorage.setItem(LS_SB,JSON.stringify(v.settings));
-    setMsg.sb="Supabase 設定已存於本機。請按「連線測試」確認。";setMsg.sbKind="ok";render()});
+    setMsg.sb=sbIsDefault(v.settings)?"已儲存（與公開預設相同）。請按「連線測試」確認。":"自訂 Supabase 設定已存於本機，已覆蓋公開預設。請按「連線測試」確認。";setMsg.sbKind="ok";render()});
   $("sb-clear").addEventListener("click",function(){
     localStorage.removeItem(LS_SB);
-    setMsg.sb="已清除本機 Supabase 設定（雲端資料不受影響）。";setMsg.sbKind="warn";render()});
+    setMsg.sb="已清除自訂設定，回復公開預設專案（不是空白／本機模式；雲端資料不受影響）。";setMsg.sbKind="warn";render()});
   $("sb-sql-copy").addEventListener("click",async function(){
     try{await navigator.clipboard.writeText(SB_SQL);toast("建表 SQL 已複製")}
     catch(e){toast("複製失敗，請手動選取上方 SQL")}});
@@ -1829,7 +1836,7 @@ document.addEventListener("keydown",function(e){
 loadState();
 renderNav();
 render();
-if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js?v=1.2.1',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js?v=1.2.2',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
 </script>
 </body>
 </html>

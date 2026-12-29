@@ -223,7 +223,7 @@ footer a{color:inherit}
   <div class="wrap">
     <div class="mark" aria-hidden="true">慧</div>
     <div>
-      <div class="form-no">HAZARD LEDGER · 公版 v1.2.0</div>
+      <div class="form-no">HAZARD LEDGER · 公版 v1.2.1</div>
       <h1>慧眼識患</h1>
       <p>現場拍照，AI 識別隱患，台賬追蹤整改（通報 → 維修 → 主管）</p>
     </div>
@@ -1496,7 +1496,15 @@ var SB_SQL=[
 "drop trigger if exists huiyan_touch on public."+SB_TABLE+";",
 "create trigger huiyan_touch",
 "  before insert or update on public."+SB_TABLE,
-"  for each row execute function public.huiyan_touch_updated_at();"
+"  for each row execute function public.huiyan_touch_updated_at();",
+"",
+"grant usage on schema public to anon;",
+"grant select, insert, update on table public."+SB_TABLE+" to anon;",
+"",
+"insert into public."+SB_TABLE+" (id, data) values ('main', '{}'::jsonb)",
+"on conflict (id) do nothing;",
+"",
+"notify pgrst, 'reload schema';"
 ].join("\n");
 var setMsg={ai:"",aiKind:"ok",json:"",jsonKind:"ok",sb:"",sbKind:"ok"};
 var pendingImport=null,sbBusy=false;
@@ -1618,7 +1626,7 @@ function keyRole(key){
   }catch(e){return""}
 }
 function validateSb(){
-  var urlRaw=val("sb-url").trim(),key=val("sb-key").trim();
+  var urlRaw=val("sb-url").replace(/\s+/g,""),key=val("sb-key").replace(/\s+/g,"");
   if(!urlRaw)return{error:"請填 Project URL。"};
   if(!key)return{error:"請填 anon public key。"};
   var u;try{u=new URL(urlRaw)}catch(e){
@@ -1640,23 +1648,23 @@ async function sbRequest(settings,path,method,body,prefer){
   var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort()},20000);
   try{
     var r=await fetch(settings.url+path,{method:method,headers:headers,
-      body:body!==undefined?JSON.stringify(body):undefined,signal:ctrl.signal});
+      body:body!==undefined?JSON.stringify(body):undefined,signal:ctrl.signal,mode:"cors",cache:"no-store",credentials:"omit"});
     var text=await r.text(),parsed=null;
     try{parsed=text?JSON.parse(text):null}catch(e){}
     return{ok:r.ok,status:r.status,body:parsed};
   }finally{clearTimeout(timer)}
 }
 function sbHttpError(res){
-  var detail=res.body&&(res.body.message||res.body.hint||res.body.code)||"";
+  var detail=res.body?[(res.body.message||""),(res.body.hint||""),(res.body.code||"")].filter(Boolean).join(" / "):"";
   if(res.status===401||res.status===403)
-    return"金鑰或權限不符（HTTP "+res.status+"）：請確認填的是 anon public key，且已執行下方建表 SQL 的存取政策。";
+    return"金鑰或權限不符（HTTP "+res.status+"）：請確認填的是 anon public key，且已在該專案 SQL Editor 執行下方完整建表 SQL（含 grant ... to anon）。"+(detail?"伺服器訊息："+detail:"");
   if(res.status===404)
     return"找不到資料表 "+SB_TABLE+"（HTTP 404）：請先在 Supabase SQL Editor 執行下方建表 SQL。";
   return"雲端回應錯誤（HTTP "+res.status+"）"+(detail?"："+detail:"")+"。";
 }
 function sbNetError(e){
   return e&&e.name==="AbortError"?"連線逾時，請確認網路後再試。":
-    "無法連上 Supabase，請確認 Project URL 正確、裝置已連網。";
+    "無法連上 Supabase，請確認 Project URL 正確、裝置已連網。"+(e&&e.message?"（"+e.message+"）":"");
 }
 function bindSettings(){
   function toggle(id,btnId){var b=$(btnId);if(!b)return;
@@ -1821,7 +1829,7 @@ document.addEventListener("keydown",function(e){
 loadState();
 renderNav();
 render();
-if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js?v=1.2.1',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
 </script>
 </body>
 </html>

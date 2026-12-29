@@ -1,6 +1,6 @@
 {
   "name": "hui-yan-shi-huan-gong-ban",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "慧眼識患（公版）PWA 與 Android 打包",
   "scripts": {

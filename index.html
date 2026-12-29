@@ -194,7 +194,11 @@ dl.trio dd{margin:2px 0 0;font-weight:800}
 .toast.on{display:block}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);
   border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav.bottom .row{display:grid;grid-template-columns:repeat(6,1fr);max-width:760px;margin:0 auto}
+nav.bottom .row{display:grid;grid-template-columns:repeat(7,1fr);max-width:760px;margin:0 auto}
+.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--high);color:#fff;font-size:11px;font-weight:900;vertical-align:2px;margin-left:4px}
+.nrow{display:block;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
+.nrow.unread{border-left:6px solid var(--accent)}
+.nrow .nt{font-weight:900}.nrow .nm{color:var(--dim);font-size:13.5px;margin-top:2px}
 nav.bottom button{border:none;background:none;padding:9px 2px 7px;font-size:12px;font-weight:800;color:var(--dim)}
 nav.bottom button[aria-current="page"]{color:var(--text)}
 nav.bottom button i{display:block;width:24px;height:4px;border-radius:99px;margin:5px auto 0;background:transparent}
@@ -219,7 +223,7 @@ footer a{color:inherit}
   <div class="wrap">
     <div class="mark" aria-hidden="true">慧</div>
     <div>
-      <div class="form-no">HAZARD LEDGER · 公版 v1.1.0</div>
+      <div class="form-no">HAZARD LEDGER · 公版 v1.2.0</div>
       <h1>慧眼識患</h1>
       <p>現場拍照，AI 識別隱患，台賬追蹤整改（通報 → 維修 → 主管）</p>
     </div>
@@ -231,7 +235,7 @@ footer a{color:inherit}
 <main class="wrap" id="main"></main>
 <div class="wrap">
   <footer>
-    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），不同裝置預設不同步；可用「設定・同步」匯出 JSON 備份，或填入自有 Supabase 專案後手動上傳／下載。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 識別使用使用者自備的免費 Key（只存本機、不含在任何匯出檔），無 Key 時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。</p>
+    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），不同裝置預設不同步；可用「設定・同步」匯出 JSON 備份，或填入自有 Supabase 專案後手動上傳／下載。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 識別使用使用者自備的免費 Key（只存本機、不含在任何匯出檔），無 Key 時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知只在本系統內顯示，LINE／簡訊／Email 外部推播未串接。</p>
     <p>科室單位清單（52 個）為範例編制，其他單位請依貴單位編制以自填方式使用。</p>
     <p>設計方法：unslop by <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">Damir Sokolovsky</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授權致謝。</p>
   </footer>
@@ -272,19 +276,21 @@ var MAX_PHOTOS=6;
 var LS_DATA="hui-yan-shi-huan-gong-ban:data:v1";
 var LS_AI="hui-yan-shi-huan-gong-ban:ai-key";
 var LS_SB="hui-yan-shi-huan-gong-ban:supabase";
-var VIEWS=[["home","首頁"],["capture","拍照識別"],["ledger","隱患台賬"],["roster","人員名冊"],["desktop","電腦下載"],["settings","設定・同步"]];
+var LS_ADMIN="hui-yan-shi-huan-gong-ban:admin-credential";
+var LS_ADMIN_SESSION="hui-yan-shi-huan-gong-ban:admin-session";
+var LS_ME="hui-yan-shi-huan-gong-ban:my-identity";
+var VIEWS=[["home","首頁"],["capture","拍照識別"],["ledger","隱患台賬"],["roster","人員名冊"],["notifications","通知中心"],["desktop","電腦下載"],["settings","設定・同步"]];
+var SHORT_VIEWS={home:"首頁",capture:"拍照",ledger:"台賬",roster:"名冊",notifications:"通知",desktop:"下載",settings:"設定"};
 /* ================= 狀態（localStorage，起始空白） ================= */
-function blankState(){return{version:1,hazards:[],personnel:[],photos:{},nextId:1,nextPersonId:1,updatedAt:null}}
+function blankState(){return{version:2,hazards:[],personnel:[],photos:{},notifications:[],nextId:1,nextPersonId:1,nextNotificationId:1,updatedAt:null}}
+function enforceUniqueAdmin(list){var seen=false;list.forEach(function(x){x.username=x.username||"";x.isAdmin=!!x.isAdmin;if(x.isAdmin){if(seen)x.isAdmin=false;else seen=true}});return list}
+function normalizeState(){if(!Array.isArray(S.hazards))S.hazards=[];if(!Array.isArray(S.personnel))S.personnel=[];if(!Array.isArray(S.notifications))S.notifications=[];if(!S.photos||typeof S.photos!=="object")S.photos={};S.hazards.forEach(function(h){h.workflow=normalizeWorkflow(h.workflow);if(h.id>=S.nextId)S.nextId=h.id+1});enforceUniqueAdmin(S.personnel);S.personnel.forEach(function(x){if(x.id>=S.nextPersonId)S.nextPersonId=x.id+1});S.notifications.forEach(function(n){if(n.id>=S.nextNotificationId)S.nextNotificationId=n.id+1})}
 var S=blankState();
 function loadState(){
   try{var raw=localStorage.getItem(LS_DATA);if(!raw)return;
     var d=JSON.parse(raw);if(!d||typeof d!=="object")return;
     S=Object.assign(blankState(),d);
-    if(!Array.isArray(S.hazards))S.hazards=[];
-    S.hazards.forEach(function(h){h.workflow=normalizeWorkflow(h.workflow)});
-    S.personnel.forEach(function(x){x.username=x.username||"";x.isAdmin=!!x.isAdmin});
-    if(!Array.isArray(S.personnel))S.personnel=[];
-    if(!S.photos||typeof S.photos!=="object")S.photos={};
+    normalizeState();
   }catch(e){S=blankState()}
 }
 function saveState(){
@@ -327,6 +333,55 @@ function sbCfg(){
   }catch(e){}
   return{url:"",key:""};
 }
+
+/* ================= 唯一管理員（本機密碼鎖） =================
+   靜態公版無伺服器：密碼以 PBKDF2 雜湊只存本機、不進 JSON／Supabase 同步包，
+   每台裝置各自設定。此鎖保護名冊與刪除操作，不能防止持有裝置者讀取瀏覽器資料。 */
+function adminCred(){try{var d=JSON.parse(localStorage.getItem(LS_ADMIN)||"null");
+  return d&&d.salt&&d.hash?d:null}catch(e){return null}}
+function saveAdminCred(c){localStorage.setItem(LS_ADMIN,JSON.stringify(c))}
+function adminLoggedIn(){if(!adminCred())return false;
+  try{var d=JSON.parse(localStorage.getItem(LS_ADMIN_SESSION)||"null");
+    return !!(d&&d.expiresAt>Date.now())}catch(e){return false}}
+function setAdminSession(){localStorage.setItem(LS_ADMIN_SESSION,
+  JSON.stringify({expiresAt:Date.now()+12*3600*1000}))}
+function clearAdminSession(){localStorage.removeItem(LS_ADMIN_SESSION)}
+function currentAdmin(){return S.personnel.find(function(p){return p.isAdmin})||null}
+function b64(bytes){var bin="";bytes.forEach(function(b){bin+=String.fromCharCode(b)});return btoa(bin)}
+function unb64(str){return Uint8Array.from(atob(str),function(c){return c.charCodeAt(0)})}
+async function deriveHash(password,saltB64,iterations){
+  if(!window.crypto||!crypto.subtle)throw new Error("此瀏覽器環境不支援安全雜湊（需 https 或 localhost），無法設定管理員密碼。");
+  var key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  var bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(saltB64),
+    iterations:iterations,hash:"SHA-256"},key,256);
+  return b64(new Uint8Array(bits));}
+async function setAdminPassword(password){
+  var salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=150000;
+  var hash=await deriveHash(password,salt,iterations);
+  saveAdminCred({salt:salt,hash:hash,iterations:iterations,failures:0,lockedUntil:0,
+    updatedAt:new Date().toISOString()});setAdminSession();}
+async function verifyAdminPassword(password){
+  var c=adminCred();if(!c)return{error:"尚未設定管理員密碼。"};
+  if(c.lockedUntil>Date.now())return{error:"已鎖定，請於 "+
+    Math.ceil((c.lockedUntil-Date.now())/60000)+" 分鐘後再試。"};
+  var hash=await deriveHash(password,c.salt,c.iterations||150000);
+  if(hash===c.hash){c.failures=0;c.lockedUntil=0;saveAdminCred(c);setAdminSession();return{ok:true}}
+  c.failures=(c.failures||0)+1;
+  if(c.failures>=5){c.lockedUntil=Date.now()+15*60000;c.failures=0;saveAdminCred(c);
+    return{error:"密碼錯誤已達 5 次，鎖定 15 分鐘。"}}
+  saveAdminCred(c);return{error:"密碼錯誤，還可嘗試 "+(5-c.failures)+" 次。"};}
+/* ================= 站內通知 ================= */
+function notifyHazard(h,role,name,title,titleText,message){
+  S.notifications.push({id:S.nextNotificationId++,hazardId:h.id,role:role,
+    recipientName:name||"",recipientTitle:title||"",title:titleText,message:message,
+    createdAt:new Date().toISOString(),readAt:null});}
+function unreadNotifications(){return S.notifications.filter(function(n){return !n.readAt})}
+function myIdentity(){try{return decodePerson(localStorage.getItem(LS_ME)||"")}catch(e){return{name:"",title:""}}}
+function notificationForMe(n,me){if(!me.name)return false;
+  if(n.recipientName)return n.recipientName===me.name&&(!n.recipientTitle||n.recipientTitle===me.title);
+  var p=S.personnel.find(function(x){return x.name===me.name&&x.title===me.title});
+  if(!p)return false;
+  return (n.role==="維修"&&p.canRepair)||(n.role==="主管"&&p.canConfirm)||(n.role==="通報"&&p.canReport);}
 /* ================= 小工具 ================= */
 function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;")
   .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
@@ -498,10 +553,12 @@ function hazardRowHtml(h){
 /* ================= 導覽 ================= */
 var view="home";
 function renderNav(){
+  var unread=unreadNotifications().length;
+  function badge(v){return v[0]==="notifications"&&unread?'<span class="badge" aria-label="未讀 '+unread+' 則">'+unread+'</span>':""}
   $("tabbar").innerHTML=VIEWS.map(function(v){
-    return '<button type="button" data-go="'+v[0]+'"'+(view===v[0]?' aria-current="page"':"")+'>'+v[1]+'</button>'}).join("");
+    return '<button type="button" data-go="'+v[0]+'"'+(view===v[0]?' aria-current="page"':"")+'>'+v[1]+badge(v)+'</button>'}).join("");
   $("bottombar").innerHTML=VIEWS.map(function(v){
-    return '<button type="button" data-go="'+v[0]+'"'+(view===v[0]?' aria-current="page"':"")+'>'+v[1]+'<i></i></button>'}).join("");
+    return '<button type="button" data-go="'+v[0]+'"'+(view===v[0]?' aria-current="page"':"")+'>'+SHORT_VIEWS[v[0]]+badge(v)+'<i></i></button>'}).join("");
   document.querySelectorAll("[data-go]").forEach(function(b){
     b.addEventListener("click",function(){go(b.getAttribute("data-go"))})});
 }
@@ -512,6 +569,7 @@ function render(){
   else if(view==="capture")m.innerHTML=captureHtml(),bindCapture();
   else if(view==="ledger")m.innerHTML=ledgerHtml(),bindLedger();
   else if(view==="roster")m.innerHTML=rosterHtml(),bindRoster();
+  else if(view==="notifications")m.innerHTML=notificationsHtml(),bindNotifications();
   else if(view==="desktop")m.innerHTML=desktopHtml(),bindDesktop();
   else m.innerHTML=settingsHtml(),bindSettings();
   document.querySelectorAll("[data-open-hazard]").forEach(function(el){
@@ -528,6 +586,8 @@ function homeHtml(){
      ["待主管",st.awaiting,""],["主管結案",st.closed,""],["高風險未完成",st.highOpen,"alert"],
      ["逾期未結案",st.overdue,"alert"],["近 7 天新增",st.newThisWeek,""],["結案率",st.closeRate,""]]
     .map(function(x){return '<div class="stat '+x[2]+'"><div class="l">'+x[0]+'</div><div class="n">'+x[1]+'</div></div>'}).join("")+'</div>';
+  var unread=unreadNotifications().length;
+  if(unread>0)h+='<button type="button" class="alertbar" style="border-color:var(--accent);background:var(--surface);color:var(--text)" data-go2="notifications">通知中心有 '+unread+' 則未讀（維修／主管／通報），點此查看</button>';
   if(st.overdue>0)h+='<button type="button" class="alertbar" id="home-overdue">有 '+st.overdue+
     ' 條隱患已逾期未結案（高 3 天／中 7 天／低 14 天），點此優先處理</button>';
   h+='<div class="btnrow"><button type="button" class="btn primary big" data-go2="capture" style="flex:1;min-width:220px">拍照識別隱患</button>'+
@@ -780,9 +840,9 @@ function saveDraft(){
   var bad=items.find(function(i){return !i.title.trim()});
   if(bad){draft.msg="有勾選條目尚未填寫隱患名稱，請補齊後再保存。";render();return}
   var photoIds=draft.photos.map(function(p){var id="ph-"+p.key;S.photos[id]=p.dataUrl;return id});
-  var now=new Date().toISOString(),batchId="b-"+uid();
+  var now=new Date().toISOString(),batchId="b-"+uid(),notifBefore=S.notifications.length;
   items.forEach(function(it){
-    S.hazards.push({id:S.nextId++,batchId:batchId,title:it.title.trim(),
+    var created={id:S.nextId++,batchId:batchId,title:it.title.trim(),
       description:it.description.trim(),category:it.category,riskLevel:it.riskLevel,
       suggestion:it.suggestion.trim(),source:it.source,
       status:draft.assignee.name?"整改中":"待整改",
@@ -792,11 +852,17 @@ function saveDraft(){
       assigneeName:draft.assignee.name,assigneeTitle:draft.assignee.title,
       supervisorName:draft.supervisor.name,supervisorTitle:draft.supervisor.title,
       confirmedAt:null,note:draft.note.trim(),photoIds:photoIds.slice(),
-      createdAt:now,updatedAt:now});
+      createdAt:now,updatedAt:now};
+    S.hazards.push(created);
+    notifyHazard(created,"維修",created.assigneeName,created.assigneeTitle,
+      created.assigneeName?"新通報待維修":"新通報待派修",
+      "「"+created.title+"」"+(created.department?"（"+created.department+"）":"")+
+      (created.assigneeName?"已指派給你維修。":"尚未指派維修負責人，請維修人員認領處理。"));
   });
   if(!saveState()){
     /* 空間不足時回滾，避免畫面與本機不一致 */
     S.hazards=S.hazards.slice(0,S.hazards.length-items.length);
+    S.notifications.length=notifBefore;
     photoIds.forEach(function(id){delete S.photos[id]});
     draft.msg="本機儲存空間不足，未保存。請先匯出 JSON 備份、刪除舊記錄或減少照片後再試。";
     render();return;
@@ -804,7 +870,7 @@ function saveDraft(){
   var n=items.length;
   draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
     assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,error:"",msg:""};
-  toast("已保存 "+n+" 條隱患到台賬");
+  toast("已保存 "+n+" 條隱患，並通知維修（站內通知）");
   go("ledger");
 }
 /* ================= 台賬 ================= */
@@ -844,6 +910,7 @@ function findHazard(id){return S.hazards.find(function(h){return h.id===id})}
 function openDetail(id){detailId=id;detailEditing=false;detailConfirmDelete=false;renderDetail()}
 function closeDetail(){detailId=null;$("modal").classList.remove("on");render()}
 function updateHazard(h,patch){
+  var prevWf=h.workflow,prevAssignee=h.assigneeName,prevSupervisor=h.supervisorName;
   Object.assign(h,patch);
   h.status=STATUS_BY_WF[h.workflow]||h.status;
   h.confirmedAt=h.workflow==="已結案"?(h.confirmedAt||new Date().toISOString()):null;
@@ -854,7 +921,22 @@ function updateHazard(h,patch){
       if(patch.department!==undefined)x.department=patch.department;
       if(patch.location!==undefined)x.location=patch.location;
       x.updatedAt=h.updatedAt}});
-  saveState();
+  if(patch.workflow!==undefined&&patch.workflow!==prevWf){
+    if(h.workflow==="主管")notifyHazard(h,"主管",h.supervisorName,h.supervisorTitle,
+      "維修完成，待主管確認","「"+h.title+"」已推進到主管，請確認整改並結案。");
+    else if(h.workflow==="已結案")notifyHazard(h,"通報",h.reporter,h.reporterTitle,
+      "主管已確認結案","「"+h.title+"」已由主管確認結案。");
+    else if(h.workflow==="維修")notifyHazard(h,"維修",h.assigneeName,h.assigneeTitle,
+      "隱患待維修","「"+h.title+"」已進入維修流程。");
+    else if(h.workflow==="通報")notifyHazard(h,"維修","","",
+      "隱患退回待派修","「"+h.title+"」已退回通報（待派修）。");
+  }else{
+    if(patch.assigneeName!==undefined&&patch.assigneeName&&patch.assigneeName!==prevAssignee)
+      notifyHazard(h,"維修",h.assigneeName,h.assigneeTitle,"已指派你維修","「"+h.title+"」已指派給你維修。");
+    if(patch.supervisorName!==undefined&&patch.supervisorName&&patch.supervisorName!==prevSupervisor)
+      notifyHazard(h,"主管",h.supervisorName,h.supervisorTitle,"已指派你擔任主管","「"+h.title+"」已指派給你確認結案。");
+  }
+  saveState();renderNav();
 }
 function renderDetail(){
   var h=findHazard(detailId);
@@ -905,7 +987,9 @@ function renderDetail(){
       '<button type="button" class="btn" id="d-cancel">取消</button></div></div>';
   }
   s+='<div style="border-top:1px solid var(--border);margin-top:18px;padding-top:12px">';
-  if(!detailConfirmDelete)
+  if(!adminLoggedIn())
+    s+='<p class="hint">刪除記錄需唯一管理員登入。</p><button type="button" class="btn" id="d-del-login">到人員名冊以管理員身分登入</button>';
+  else if(!detailConfirmDelete)
     s+='<button type="button" class="btn danger" id="d-del">刪除這條隱患</button>';
   else
     s+='<p style="font-weight:800">確定刪除？照片若無其他條目共用會一併清除。</p>'+
@@ -937,12 +1021,14 @@ function renderDetail(){
       description:val("d-desc").trim(),suggestion:val("d-sugg").trim()});
     detailEditing=false;toast("已更新這條隱患");renderDetail()});
   var ca=$("d-cancel");if(ca)ca.addEventListener("click",function(){detailEditing=false;renderDetail()});
+  var dl=$("d-del-login");if(dl)dl.addEventListener("click",function(){$("modal").classList.remove("on");detailId=null;go("roster")});
   var del=$("d-del");if(del)del.addEventListener("click",function(){detailConfirmDelete=true;renderDetail()});
   var dn=$("d-del-no");if(dn)dn.addEventListener("click",function(){detailConfirmDelete=false;renderDetail()});
   var dy=$("d-del-yes");
   if(dy)dy.addEventListener("click",function(){
     var photoIds=(h.photoIds||[]).slice();
     S.hazards=S.hazards.filter(function(x){return x.id!==h.id});
+    S.notifications=S.notifications.filter(function(n){return n.hazardId!==h.id});
     photoIds.forEach(function(id){
       if(!S.hazards.some(function(x){return (x.photoIds||[]).indexOf(id)>=0}))delete S.photos[id]});
     saveState();toast("已刪除這條隱患");closeDetail()});
@@ -976,11 +1062,13 @@ function personFormHtml(f){
     '<label class="f"><span>分機／聯絡方式</span><input type="text" id="r-ext" placeholder="例如：分機 1234" value="'+esc(f.extension)+'"></label>'+
     '<label class="f"><span>系統帳號（選填，填了即建立管理帳號）</span>'+
     '<input type="text" id="r-username" placeholder="例如：admin" autocomplete="off" spellcheck="false" value="'+esc(f.username||"")+'">'+
-    '<span class="hint">帳號不可與他人重複；留空表示只建名冊、不建帳號。公版無伺服器登入，帳號為系統內身分與權限標記，不另設密碼。</span></label>'+
+    '<span class="hint">帳號不可與他人重複；留空表示只建名冊、不建帳號。管理員為唯一身分，登入密碼在本頁上方設定（本機雜湊保存）。</span></label>'+
     '</div><p style="font-weight:700;margin:14px 0 6px">可擔任角色（可複選）</p><div class="roles">'+
     [["canReport","通報"],["canRepair","維修"],["canConfirm","主管"],["isAdmin","管理員"]].map(function(x){
-      return '<label class="'+(f[x[0]]?"on":"")+'"><input type="checkbox" data-r-flag="'+x[0]+'" '+
-        (f[x[0]]?"checked":"")+'>'+x[1]+'</label>'}).join("")+
+      var otherAdmin=x[0]==="isAdmin"?S.personnel.find(function(p){return p.isAdmin&&p.id!==f.id}):null;
+      return '<label class="'+(f[x[0]]?"on":"")+'"'+(otherAdmin?' title="已有唯一管理員"':"")+'><input type="checkbox" data-r-flag="'+x[0]+'" '+
+        (f[x[0]]?"checked":"")+(otherAdmin?" disabled":"")+'>'+x[1]+
+        (otherAdmin?"（已有："+esc(otherAdmin.name)+"）":"")+'</label>'}).join("")+
     '</div><label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700;cursor:pointer">'+
     '<input type="checkbox" id="r-active" '+(f.active?"checked":"")+'>啟用（停用後不出現在指派選單）</label>';
   if(roster.error)h+='<p class="msg err on" role="alert">'+esc(roster.error)+'</p>';
@@ -993,14 +1081,22 @@ function accountsHtml(){
   var without=S.personnel.filter(function(p){return !p.username});
   var h='<section aria-label="帳號管理"><div class="panel"><h3>管理帳號</h3>'+
     '<p class="hint">每位人員可建立一個系統帳號並設定角色權限（通報／維修／主管／管理員），'+
-    '停用的帳號不會出現在指派選單。公版資料只存本機瀏覽器、無伺服器登入，這裡管理的是系統內的帳號身分與權限，不另設密碼。</p>'+
+    '停用的帳號不會出現在指派選單。<b>管理員為唯一身分</b>，以本機密碼登入後才能管理名冊、啟停用與刪除；密碼只存 PBKDF2 雜湊、不進匯出檔，每台裝置各自設定。</p>'+
     '<div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:10px">'+
     [["帳號總數",accounts.length],["啟用中",accounts.filter(function(p){return p.active}).length],
      ["已停用",accounts.filter(function(p){return !p.active}).length],
      ["管理員",accounts.filter(function(p){return p.isAdmin}).length]]
     .map(function(x){return '<div style="background:var(--surface2);border-radius:12px;padding:10px 4px;text-align:center">'+
       '<div style="font-size:22px;font-weight:900">'+x[1]+'</div><div class="hint" style="font-weight:700">'+x[0]+'</div></div>'}).join("")+
-    '</div><button type="button" class="btn primary big" id="r-new-admin" style="margin-top:12px">建立管理員帳號</button></div>';
+    '</div>'+(currentAdmin()
+      ?'<p class="hint" style="margin-top:10px">目前唯一管理員：<b>'+esc(personLabel(currentAdmin().name,currentAdmin().title))+'</b>。如需更換，先編輯該人員取消「管理員」，再指定新管理員。</p>'
+      :'<button type="button" class="btn primary big" id="r-new-admin" style="margin-top:12px">建立唯一管理員帳號</button>')+
+    '<div class="grid g2" style="margin-top:14px"><label class="f"><span>變更管理員密碼（至少 8 字元）</span>'+
+    '<input type="password" id="admin-new-pass" autocomplete="new-password" placeholder="新密碼"></label>'+
+    '<label class="f"><span>再次輸入新密碼</span><input type="password" id="admin-new-pass2" autocomplete="new-password" placeholder="再次輸入"></label></div>'+
+    '<div class="btnrow"><button type="button" class="btn ink" id="admin-change-pass">變更密碼</button>'+
+    '<button type="button" class="btn" id="admin-logout">管理員登出</button></div>'+
+    '<p class="msg err" id="admin-pass-msg" role="alert"></p></div>';
   h+='<div class="panel"><h3>角色權限</h3><table class="matrix"><tbody>'+
      ROLE_PERMISSIONS.map(function(x){return '<tr><th style="width:84px;white-space:nowrap">'+x[0]+
        '</th><td style="color:var(--dim)">'+x[1]+'</td></tr>'}).join("")+'</tbody></table></div>';
@@ -1032,12 +1128,34 @@ function accountsHtml(){
   }
   return h+'</section>';
 }
+
+var adminGateMsg="";
+function adminGateHtml(){
+  var setup=!adminCred(),admin=currentAdmin();
+  var h='<h2 class="sec">人員名冊</h2><p class="sub">名冊與帳號管理由唯一管理員以密碼登入後操作'+
+    (admin?'（目前管理員：'+esc(personLabel(admin.name,admin.title))+'）':'')+'。</p>';
+  h+='<section class="panel" style="max-width:560px"><h3>'+(setup?"首次設定管理員密碼":"管理員登入")+'</h3>'+
+    '<p class="hint">'+(setup
+      ?"請設定至少 8 字元的管理員密碼。密碼以 PBKDF2 雜湊只存在這台裝置的瀏覽器，不進 JSON／Supabase 同步包；其他裝置需各自設定。登入效期 12 小時，連續錯誤 5 次鎖定 15 分鐘。"
+      :"輸入管理員密碼後可管理名冊、啟停用帳號與刪除記錄。登入效期 12 小時，連續錯誤 5 次鎖定 15 分鐘。")+'</p>'+
+    '<label class="f" style="margin-top:10px"><span>管理員密碼</span>'+
+    '<input type="password" id="admin-pass" autocomplete="'+(setup?"new-password":"current-password")+'" placeholder="至少 8 字元"></label>';
+  if(setup)h+='<label class="f" style="margin-top:10px"><span>再次輸入密碼</span>'+
+    '<input type="password" id="admin-pass2" autocomplete="new-password" placeholder="再次輸入"></label>';
+  if(adminGateMsg)h+='<p class="msg err on" role="alert">'+esc(adminGateMsg)+'</p>';
+  h+='<div class="btnrow"><button type="button" class="btn primary big" id="admin-login">'+
+    (setup?"設定密碼並登入":"登入")+'</button></div>'+
+    '<p class="hint" style="margin-top:12px">忘記密碼：靜態公版無伺服器、無法代為重設。請先到「設定・同步」匯出 JSON 備份（不含密碼），再清除瀏覽器本站資料，重新開啟後匯入備份並設定新密碼。</p></section>';
+  return h;
+}
 function rosterHtml(){
+  if(!adminLoggedIn())return adminGateHtml();
   var rows=rosterRows(),f=roster.form;
   var accountCount=S.personnel.filter(function(p){return p.username}).length;
   var h='<h2 class="sec">人員名冊</h2><p class="sub">建立各科室人員與職稱（主任、護理長…），並標記可擔任通報、維修、主管或管理員；拍照記錄與隱患詳情即可直接指派。名冊只存本機。</p>';
   h+='<div class="btnrow" style="margin:0 0 14px"><button type="button" class="btn primary" id="r-new">＋ 新增人員</button>'+
-     '<span class="hint" role="status">共 '+rows.length+' 人</span></div>';
+     '<span class="hint" role="status">共 '+rows.length+' 人・管理員已登入</span>'+
+     '<button type="button" class="btn" id="admin-logout2">管理員登出</button></div>';
   h+='<div class="subtabs" role="tablist" aria-label="名冊與帳號">'+
      '<button type="button" role="tab" data-r-tab="roster" aria-selected="'+(roster.tab==="roster")+'">人員名冊</button>'+
      '<button type="button" role="tab" data-r-tab="accounts" aria-selected="'+(roster.tab==="accounts")+'">帳號管理'+
@@ -1078,6 +1196,33 @@ function syncPersonForm(){
   var a=$("r-active");if(a)roster.form.active=a.checked;
 }
 function bindRoster(){
+  var loginBtn=$("admin-login");
+  if(loginBtn){loginBtn.addEventListener("click",async function(){
+    var pass=val("admin-pass");
+    try{
+      if(!adminCred()){
+        if(pass.length<8){adminGateMsg="密碼至少 8 字元。";render();return}
+        if(pass!==val("admin-pass2")){adminGateMsg="兩次輸入的密碼不一致。";render();return}
+        await setAdminPassword(pass);adminGateMsg="";toast("管理員密碼已設定並登入");render();
+      }else{
+        var r=await verifyAdminPassword(pass);
+        if(r.error){adminGateMsg=r.error;render();return}
+        adminGateMsg="";toast("管理員已登入（效期 12 小時）");render();
+      }
+    }catch(e){adminGateMsg=e.message;render()}
+  });return}
+  function doLogout(){clearAdminSession();roster.form=null;toast("管理員已登出");render()}
+  var lo=$("admin-logout");if(lo)lo.addEventListener("click",doLogout);
+  var lo2=$("admin-logout2");if(lo2)lo2.addEventListener("click",doLogout);
+  var cp=$("admin-change-pass");
+  if(cp)cp.addEventListener("click",async function(){
+    var a=val("admin-new-pass"),b=val("admin-new-pass2"),msg=$("admin-pass-msg");
+    function fail(t){msg.textContent=t;msg.classList.add("on")}
+    if(a.length<8){fail("新密碼至少 8 字元。");return}
+    if(a!==b){fail("兩次輸入的新密碼不一致。");return}
+    try{await setAdminPassword(a);toast("管理員密碼已變更");render()}
+    catch(e){fail(e.message)}
+  });
   $("r-new").addEventListener("click",function(){roster.form=blankPerson();roster.error="";render()});
   document.querySelectorAll("[data-r-tab]").forEach(function(b){
     b.addEventListener("click",function(){roster.tab=b.getAttribute("data-r-tab");render()})});
@@ -1089,7 +1234,9 @@ function bindRoster(){
   document.querySelectorAll("[data-r-toggle]").forEach(function(b){
     b.addEventListener("click",function(){
       var p=S.personnel.find(function(x){return x.id===Number(b.getAttribute("data-r-toggle"))});
-      if(!p)return;p.active=!p.active;saveState();
+      if(!p)return;
+      if(p.isAdmin&&p.active){toast("唯一管理員不可停用；如需更換，先取消其管理員角色再指定新人");return}
+      p.active=!p.active;saveState();
       toast(p.active?"已啟用 "+p.username:"已停用 "+p.username+"（不出現在指派選單）");render()})});
   var kw=$("r-kw");
   if(kw)kw.addEventListener("input",function(){roster.keyword=kw.value;
@@ -1111,6 +1258,10 @@ function bindRoster(){
     f.username=(f.username||"").trim();
     if(f.username&&!/^[A-Za-z0-9_.-]{2,32}$/.test(f.username)){
       roster.error="帳號需 2–32 字，只能用英文、數字與 _ . -";render();return}
+    if(f.isAdmin){
+      var other=S.personnel.find(function(p){return p.isAdmin&&p.id!==f.id});
+      if(other){roster.error="管理員為唯一身分，目前是 "+other.name+"；請先取消其管理員角色再指定。";render();return}
+    }
     if(f.username){
       var dupe=S.personnel.find(function(p){return p.username===f.username&&p.id!==f.id});
       if(dupe){roster.error="帳號「"+f.username+"」已被 "+dupe.name+" 使用，請換一個帳號";render();return}
@@ -1139,8 +1290,73 @@ function bindRoster(){
   document.querySelectorAll("[data-r-del-yes]").forEach(function(b){
     b.addEventListener("click",function(){
       var id=Number(b.getAttribute("data-r-del-yes"));
+      var target=S.personnel.find(function(p){return p.id===id});
+      if(target&&target.isAdmin){toast("唯一管理員不可直接刪除；先取消其管理員角色");roster.confirmDeleteId=null;render();return}
       S.personnel=S.personnel.filter(function(p){return p.id!==id});
       roster.confirmDeleteId=null;saveState();toast("已從名冊刪除");render()})});
+}
+
+/* ================= 通知中心（站內） ================= */
+var notifFilter="all";
+function notificationsHtml(){
+  var me=myIdentity(),unread=unreadNotifications().length;
+  var rows=S.notifications.slice().sort(function(a,b){
+    return String(b.createdAt).localeCompare(String(a.createdAt))||b.id-a.id});
+  if(notifFilter==="unread")rows=rows.filter(function(n){return !n.readAt});
+  else if(notifFilter==="mine")rows=rows.filter(function(n){return notificationForMe(n,me)});
+  else if(notifFilter!=="all")rows=rows.filter(function(n){return n.role===notifFilter});
+  var h='<h2 class="sec">通知中心</h2><p class="sub">新通報通知維修、維修完成通知主管、主管結案通知通報人。'+
+    '此為站內通知，LINE／簡訊／Email 外部推播尚未串接；不同裝置需先用 JSON 或 Supabase 同步才看得到同一份通知。</p>';
+  h+='<div class="panel"><div class="grid g2"><label class="f"><span>我是誰（本機記住，用於「我的」篩選）</span>'+
+    '<select id="n-me" aria-label="我是誰"><option value="">尚未選擇</option>'+
+    S.personnel.filter(function(p){return p.active}).map(function(p){
+      var v=p.name+"\u0001"+p.title;
+      return '<option value="'+esc(v)+'"'+(me.name===p.name&&me.title===p.title?" selected":"")+'>'+
+        esc(personLabel(p.name,p.title))+'・'+esc(roleBadges(p).join("／"))+'</option>'}).join("")+
+    '</select></label><div><p style="margin:4px 0"><b>未讀 '+unread+' 則</b>／共 '+S.notifications.length+' 則</p>'+
+    '<div class="btnrow" style="margin-top:6px"><button type="button" class="btn" id="n-read-all" '+(unread?"":"disabled")+'>全部標為已讀</button>'+
+    '<button type="button" class="btn" id="n-clear-read">清除已讀</button></div></div></div>';
+  h+='<div class="filters"><div class="row" role="group" aria-label="依通知對象篩選">'+
+    [["all","全部"],["mine","我的"],["維修","維修"],["主管","主管"],["通報","通報"],["unread","未讀"]]
+    .map(function(x){return '<button type="button" class="pill" data-n-filter="'+x[0]+'" aria-pressed="'+(notifFilter===x[0])+'">'+x[1]+'</button>'}).join("")+
+    '</div></div></div>';
+  if(!rows.length)h+='<div class="empty"><b>'+(S.notifications.length?"此篩選下沒有通知":"尚無通知")+'</b>'+
+    (S.notifications.length?"換個篩選看看。":"保存新通報、推進流程或結案時，這裡會收到站內通知。")+'</div>';
+  rows.forEach(function(n){
+    h+='<button type="button" class="nrow'+(n.readAt?"":" unread")+'" data-n-open="'+n.id+'" aria-label="通知：'+esc(n.title)+'">'+
+      '<span style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><span class="nt">'+esc(n.title)+'</span>'+
+      '<span class="chip '+(n.readAt?"manual":"ai")+'">'+(n.readAt?"已讀":"未讀")+'</span></span>'+
+      '<span class="nm" style="display:block">'+esc(n.message)+'</span>'+
+      '<span class="hint" style="display:block;margin-top:6px">通知對象：'+esc(n.role)+
+      (n.recipientName?"・"+esc(personLabel(n.recipientName,n.recipientTitle)):"全體")+
+      '・'+fmtDT(n.createdAt)+'・點此開啟隱患</span></button>';
+  });
+  return h;
+}
+function bindNotifications(){
+  var me=$("n-me");
+  if(me)me.addEventListener("change",function(){
+    if(me.value)localStorage.setItem(LS_ME,me.value);else localStorage.removeItem(LS_ME);render()});
+  document.querySelectorAll("[data-n-filter]").forEach(function(b){
+    b.addEventListener("click",function(){notifFilter=b.getAttribute("data-n-filter");render()})});
+  var ra=$("n-read-all");
+  if(ra)ra.addEventListener("click",function(){
+    var now=new Date().toISOString();
+    S.notifications.forEach(function(n){if(!n.readAt)n.readAt=now});
+    saveState();renderNav();toast("已全部標為已讀");render()});
+  var cr=$("n-clear-read");
+  if(cr)cr.addEventListener("click",function(){
+    var before=S.notifications.length;
+    S.notifications=S.notifications.filter(function(n){return !n.readAt});
+    saveState();renderNav();toast("已清除 "+(before-S.notifications.length)+" 則已讀通知");render()});
+  document.querySelectorAll("[data-n-open]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var n=S.notifications.find(function(x){return x.id===Number(b.getAttribute("data-n-open"))});
+      if(!n)return;
+      if(!n.readAt){n.readAt=new Date().toISOString();saveState();renderNav()}
+      if(findHazard(n.hazardId)){render();openDetail(n.hazardId)}
+      else{toast("該隱患已不存在");render()}
+    })});
 }
 /* ================= 電腦端台賬下載（CSV／Excel／列印） ================= */
 var EXPORT_HEADERS=["編號","記錄時間","隱患名稱","隱患描述","類別","風險等級","整改建議","狀態",
@@ -1333,14 +1549,14 @@ function settingsHtml(){
   /* B. JSON */
   h+='<section class="panel"><h3>B. JSON 備份（匯出／匯入）</h3>'+
     '<p class="hint">備份含隱患台賬、人員名冊與照片，不含 AI Key 與 Supabase 設定。匯入會覆蓋本機現有資料，匯入前會先顯示筆數確認。'+
-    '目前本機：隱患 '+S.hazards.length+' 條、名冊 '+S.personnel.length+' 人、照片 '+Object.keys(S.photos).length+' 張。</p>'+
+    '目前本機：隱患 '+S.hazards.length+' 條、名冊 '+S.personnel.length+' 人、照片 '+Object.keys(S.photos).length+' 張、通知 '+S.notifications.length+' 則。管理員密碼不含在備份中。</p>'+
     '<div class="btnrow"><button type="button" class="btn primary" id="json-export">匯出 JSON 備份</button>'+
     '<button type="button" class="btn" id="json-import-btn">匯入 JSON 備份</button></div>';
   if(pendingImport)
     h+='<div class="panel" style="margin-top:12px;background:var(--surface2)"><p style="margin:0"><b>確認匯入？</b> '+
        esc(pendingImport.name)+'：隱患 '+pendingImport.data.hazards.length+' 條、名冊 '+
        pendingImport.data.personnel.length+' 人、照片 '+Object.keys(pendingImport.data.photos||{}).length+
-       ' 張，將覆蓋本機現有資料。</p><div class="btnrow">'+
+       ' 張、通知 '+(pendingImport.data.notifications||[]).length+' 則，將覆蓋本機現有資料（管理員密碼不受影響）。</p><div class="btnrow">'+
        '<button type="button" class="btn primary" id="json-import-yes">確認覆蓋匯入</button>'+
        '<button type="button" class="btn" id="json-import-no">取消</button></div></div>';
   if(setMsg.json)h+='<p class="msg '+setMsg.jsonKind+' on" role="status">'+esc(setMsg.json)+'</p>';
@@ -1375,19 +1591,18 @@ function settingsHtml(){
   return h;
 }
 function buildPackage(){
-  return{app:"hui-yan-shi-huan-gong-ban",version:1,exportedAt:new Date().toISOString(),
-    hazards:S.hazards,personnel:S.personnel,photos:S.photos,
-    nextId:S.nextId,nextPersonId:S.nextPersonId,updatedAt:S.updatedAt};
+  return{app:"hui-yan-shi-huan-gong-ban",version:2,exportedAt:new Date().toISOString(),
+    hazards:S.hazards,personnel:S.personnel,photos:S.photos,notifications:S.notifications,
+    nextId:S.nextId,nextPersonId:S.nextPersonId,nextNotificationId:S.nextNotificationId,
+    updatedAt:S.updatedAt};
 }
 function applyPackage(d){
   S=Object.assign(blankState(),{hazards:d.hazards||[],personnel:d.personnel||[],
-    photos:d.photos||{},nextId:d.nextId||1,nextPersonId:d.nextPersonId||1,
+    photos:d.photos||{},notifications:d.notifications||[],nextId:d.nextId||1,
+    nextPersonId:d.nextPersonId||1,nextNotificationId:d.nextNotificationId||1,
     updatedAt:d.updatedAt||null});
-  /* 校正流水號，避免匯入後編號重複 */
-  S.hazards.forEach(function(h){h.workflow=normalizeWorkflow(h.workflow);if(h.id>=S.nextId)S.nextId=h.id+1});
-  S.personnel.forEach(function(x){x.username=x.username||"";x.isAdmin=!!x.isAdmin});
-  S.personnel.forEach(function(p){if(p.id>=S.nextPersonId)S.nextPersonId=p.id+1});
-  saveState();
+  normalizeState(); /* 校正流水號、舊資料遷移、唯一管理員 */
+  saveState();renderNav();
 }
 function validPackage(d){
   return d&&typeof d==="object"&&Array.isArray(d.hazards)&&Array.isArray(d.personnel)&&
@@ -1486,6 +1701,7 @@ function bindSettings(){
   $("json-import-btn").addEventListener("click",function(){$("json-input").click()});
   var iy=$("json-import-yes");
   if(iy)iy.addEventListener("click",function(){
+    if(adminCred()&&!adminLoggedIn()){setMsg.json="匯入覆蓋需管理員登入：請先到「人員名冊」登入。";setMsg.jsonKind="err";render();return}
     applyPackage(pendingImport.data);
     setMsg.json="匯入完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+
       " 人，已覆蓋本機資料。"+(sbCfg().url?"雲端尚未更新，如需同步請按「上傳至雲端」。":"");
@@ -1552,6 +1768,8 @@ function bindSettings(){
         var row=Array.isArray(res.body)?res.body[0]:null;
         if(!row||!validPackage(row.data)){
           setMsg.sb="雲端尚無可用資料：請先在有資料的裝置按「上傳至雲端」。";setMsg.sbKind="warn";
+        }else if(adminCred()&&!adminLoggedIn()){
+          setMsg.sb="下載覆蓋需管理員登入：請先到「人員名冊」登入。";setMsg.sbKind="err";
         }else if(confirm("雲端資料：隱患 "+row.data.hazards.length+" 條、名冊 "+
             row.data.personnel.length+" 人（更新於 "+fmtDT(row.updated_at)+
             "），將覆蓋本機現有資料。確定下載？")){
@@ -1564,8 +1782,9 @@ function bindSettings(){
     }catch(e){setMsg.sb="下載失敗："+sbNetError(e);setMsg.sbKind="err"}
     sbBusy=false;render()});
   $("wipe").addEventListener("click",function(){
+    if(adminCred()&&!adminLoggedIn()){toast("清除本機資料需管理員登入");go("roster");return}
     if(!confirm("確定清除本機全部台賬、名冊與照片？此動作無法復原（AI Key 與 Supabase 設定保留）。"))return;
-    S=blankState();localStorage.removeItem(LS_DATA);
+    S=blankState();localStorage.removeItem(LS_DATA);renderNav();
     draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
       assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,error:"",msg:""};
     setMsg.json="已清除本機全部資料。";setMsg.jsonKind="warn";toast("已清除本機資料");render()});

@@ -3,49 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <title>慧眼識患（公版）— 現場拍照 AI 隱患記錄</title>
 <meta name="description" content="現場拍照識別職業安全衛生隱患，台賬追蹤通報、維修與主管。靜態公版：資料存使用者自己的瀏覽器，即時同步，AI 優先使用手機裝置端判斷、無則自備免費 Key。">
 <style>
 :root{
-  --bg:#fafaf7; --surface:#ffffff; --surface2:#f1f0e8; --text:#1b1b18; --dim:#6e6e66;
-  --border:#e4e2d8; --accent:#f5c400; --on-accent:#1b1b18; --ink:#1b1b18; --on-ink:#fafaf7;
+  --bg:#f8f7f2; --surface:#ffffff; --surface2:#f1efe6; --text:#171713; --dim:#6f6f66;
+  --border:#e6e3d8; --accent:#f7c600; --on-accent:#171713; --ink:#171713; --on-ink:#f8f7f2;
   --high:#c62f1d; --high-bg:#fbe9e5; --mid:#b45309; --mid-bg:#fdf0dd;
-  --low:#2e7d4f; --low-bg:#e4f2e9; --radius:14px; color-scheme:light dark;
-}
-@media (prefers-color-scheme:dark){
-  :root{ --bg:#161613; --surface:#21211d; --surface2:#2a2a25; --text:#f2f1e9; --dim:#a3a296;
-    --border:#3a3a33; --ink:#0e0e0c; --on-ink:#f2f1e9;
-    --high:#ff8a76; --high-bg:#3d211b; --mid:#f5b45a; --mid-bg:#3a2c17;
-    --low:#7cc79b; --low-bg:#1e3327; }
+  --low:#2e7d4f; --low-bg:#e4f2e9; --radius:20px; color-scheme:light;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   font-size:15px;line-height:1.6;-webkit-tap-highlight-color:transparent;
-  padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
 .wide{max-width:1240px}
-.stripe{height:10px;background:repeating-linear-gradient(-45deg,var(--accent) 0 14px,#1b1b18 14px 28px)}
-header.top{background:var(--ink);color:var(--on-ink)}
-header.top .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
-.mark{width:44px;height:44px;flex:none;border:2px solid var(--accent);display:grid;place-items:center;
-  font-weight:900;font-size:20px;color:var(--accent)}
-header.top h1{font-size:22px;font-weight:900;margin:0;line-height:1.2;letter-spacing:.04em}
-header.top p{margin:2px 0 0;font-size:13px;opacity:.82}
-.form-no{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;opacity:.7}
-nav.tabs{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--border)}
+header.top{background:var(--bg);color:var(--text)}
+header.top .wrap{padding-top:26px;padding-bottom:6px}
+.hero-row{display:flex;align-items:center;gap:16px}
+.mark{width:66px;height:66px;flex:none;background:var(--ink);border-radius:19px;display:grid;place-items:center;color:var(--accent)}
+.mark svg{width:42px;height:42px}
+header.top h1{font-size:43px;font-weight:900;margin:0;line-height:1.12;letter-spacing:.01em}
+header.top .hero-sub{margin:5px 0 0;font-size:16px;color:var(--dim);font-weight:600}
+.hero-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+.form-no{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;color:var(--dim)}
+.hero-settings{min-height:38px;border:1px solid var(--border);background:var(--surface);border-radius:999px;
+  padding:6px 15px;font-weight:800;color:var(--text)}
+.stripe{height:12px;border-radius:999px;margin:16px 0 4px;
+  background:repeating-linear-gradient(-45deg,var(--accent) 0 16px,var(--ink) 16px 32px)}
+body:not([data-view="home"]) header.top .wrap{padding-top:16px}
+body:not([data-view="home"]) .mark{width:46px;height:46px;border-radius:14px}
+body:not([data-view="home"]) .mark svg{width:30px;height:30px}
+body:not([data-view="home"]) header.top h1{font-size:27px}
+body:not([data-view="home"]) header.top .hero-sub{font-size:13.5px;margin-top:2px}
+body:not([data-view="home"]) .stripe{height:8px;margin-top:10px}
+@media(max-width:420px){header.top h1{font-size:38px}.mark{width:60px;height:60px}
+  header.top .hero-sub{font-size:15px}}
+nav.tabs{position:sticky;top:0;z-index:30;background:rgba(248,247,242,.96);border-bottom:1px solid var(--border)}
+@media(max-width:1023px){nav.tabs{display:none}}
 nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto;padding-top:6px;padding-bottom:6px}
 nav.tabs button{flex:1 0 auto;min-height:44px;border:1px solid transparent;background:none;
   padding:8px 12px;font-weight:700;color:var(--dim);border-radius:10px;white-space:nowrap}
+nav.tabs button{border-radius:999px}
 nav.tabs button[aria-current="page"]{background:var(--ink);color:var(--accent)}
-main{padding:18px 0 8px}
+main{padding:14px 0 8px}
 section.view{display:none}
 section.view.on{display:block}
 h2.sec{font-size:19px;font-weight:900;margin:0 0 4px}
@@ -192,21 +201,58 @@ dl.trio dd{margin:2px 0 0;font-weight:800}
   z-index:70;background:var(--ink);color:var(--on-ink);border-radius:999px;padding:10px 18px;
   font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;max-width:92vw;text-align:center}
 .toast.on{display:block}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(252,251,247,.98);
   border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav.bottom .row{display:grid;grid-template-columns:repeat(7,1fr);max-width:760px;margin:0 auto}
+nav.bottom .row{display:grid;grid-template-columns:repeat(6,1fr);max-width:760px;margin:0 auto}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--high);color:#fff;font-size:11px;font-weight:900;vertical-align:2px;margin-left:4px}
 .nrow{display:block;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
 .nrow.unread{border-left:6px solid var(--accent)}
 .nrow .nt{font-weight:900}.nrow .nm{color:var(--dim);font-size:13.5px;margin-top:2px}
-nav.bottom button{border:none;background:none;padding:9px 2px 7px;font-size:12px;font-weight:800;color:var(--dim)}
+nav.bottom button{position:relative;border:none;background:none;padding:9px 2px 8px;font-size:13px;font-weight:800;color:#7a7a72}
+nav.bottom button svg{display:block;width:27px;height:27px;margin:0 auto 3px}
 nav.bottom button[aria-current="page"]{color:var(--text)}
-nav.bottom button i{display:block;width:24px;height:4px;border-radius:99px;margin:5px auto 0;background:transparent}
+nav.bottom button i{display:block;width:26px;height:4px;border-radius:99px;margin:4px auto 0;background:transparent}
 nav.bottom button[aria-current="page"] i{background:var(--accent)}
+nav.bottom .badge{position:absolute;top:4px;left:calc(50% + 4px);margin:0;background:#d92d20}
 @media(min-width:1024px){nav.bottom{display:none}body{padding-bottom:24px}}
 footer{border-top:1px solid var(--border);margin-top:28px;padding:16px 0 8px;
   font-size:12.5px;color:var(--dim)}
 footer a{color:inherit}
+
+/* ===== 首頁（截圖介面：米白底・黑黃安全色） ===== */
+.sync-card{background:var(--surface);border:1px solid var(--border);border-radius:22px;
+  padding:20px 22px;margin:14px 0 18px}
+.sync-card h3{margin:0;font-size:19px;font-weight:900;display:flex;align-items:center;gap:10px}
+.sync-dot{width:14px;height:14px;flex:none;border-radius:999px;background:#2e7d4f}
+.sync-dot.warn{background:var(--mid)} .sync-dot.err{background:var(--high)}
+.sync-card p{margin:8px 0 0;color:var(--dim);font-size:16px;line-height:1.55;font-weight:600}
+.login-card{background:var(--ink);color:#f5f4ee;border-radius:30px;padding:26px 24px;margin-bottom:18px}
+.login-card h3{margin:0;font-size:27px;font-weight:900;display:flex;align-items:center;gap:12px;color:#fff}
+.login-card h3 svg{width:28px;height:28px;color:var(--accent);flex:none}
+.login-card .login-desc{margin:14px 0 0;font-size:16.5px;line-height:1.65;color:#efeee7}
+.role-caps{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.role-caps button{min-height:46px;border:none;border-radius:999px;background:#33332e;color:#fff;
+  padding:9px 20px;font-size:16px;font-weight:800}
+.role-caps button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.login-cta{width:100%;min-height:64px;border:none;border-radius:18px;background:var(--accent);
+  color:var(--on-accent);font-size:20px;font-weight:900;margin-top:20px;
+  display:flex;align-items:center;justify-content:center;gap:10px}
+.login-cta svg{width:24px;height:24px}
+.login-form{margin-top:18px}
+.login-card label.f{color:#efeee7}
+.login-card input[type=text],.login-card select{background:#fff;color:var(--text);border-color:transparent;border-radius:14px}
+.login-card .btn{background:transparent;border-color:#55554e;color:#fff;border-radius:14px}
+.login-card .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.upload-card{display:flex;align-items:center;gap:20px;width:100%;text-align:left;border:none;
+  background:var(--accent);color:var(--on-accent);border-radius:30px;padding:26px 24px;margin-bottom:18px;
+  box-shadow:0 14px 30px rgba(247,198,0,.28)}
+.upload-ic{width:78px;height:78px;flex:none;background:var(--ink);border-radius:21px;
+  display:grid;place-items:center;color:var(--accent)}
+.upload-ic svg{width:46px;height:46px}
+.upload-card .up-t{font-size:32px;font-weight:900;line-height:1.2}
+.upload-card .up-s{font-size:15.5px;font-weight:700;color:#4d4100;margin-top:5px;line-height:1.5}
+@media(max-width:420px){.upload-card .up-t{font-size:28px}.upload-ic{width:68px;height:68px}
+  .login-card,.upload-card{padding:22px 20px;border-radius:26px}}
 @media print{
   nav.tabs,nav.bottom,header.top,.no-print,.toast{display:none!important}
   body{padding-bottom:0;background:#fff}
@@ -217,17 +263,21 @@ footer a{color:inherit}
 }
 </style>
 </head>
-<body>
-<div class="stripe" aria-hidden="true"></div>
+<body data-view="home">
 <header class="top">
   <div class="wrap">
-    <div class="mark" aria-hidden="true">慧</div>
-    <div>
-      <div class="form-no">HAZARD LEDGER · 公版 v1.3.1</div>
-      <h1>慧眼識患</h1>
-      <p>現場拍照，AI 識別隱患，台賬追蹤整改（通報 → 維修 → 主管）</p>
-      <p id="sync-status" role="status" style="font-size:13px;font-weight:800;margin-top:4px">即時同步啟動中…</p>
+    <div class="hero-row">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M2.5 12S5.5 6.8 12 6.8 21.5 12 21.5 12 18.5 17.2 12 17.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.1"/></svg></div>
+      <div>
+        <h1>慧眼識患</h1>
+        <p class="hero-sub">現場拍照，AI 識別隱患，台賬追蹤整改</p>
+      </div>
     </div>
+    <div class="hero-meta">
+      <span class="form-no">HAZARD LEDGER · 公版 v1.3.2</span>
+      <button type="button" class="hero-settings no-print" id="hero-settings">設定・同步</button>
+    </div>
+    <div class="stripe" aria-hidden="true"></div>
   </div>
 </header>
 <nav class="tabs no-print" aria-label="主要導航">
@@ -282,6 +332,18 @@ var LS_ADMIN_SESSION="hui-yan-shi-huan-gong-ban:admin-session";
 var LS_ME="hui-yan-shi-huan-gong-ban:my-identity";
 var VIEWS=[["home","首頁"],["capture","拍照識別"],["ledger","隱患台賬"],["roster","人員名冊"],["notifications","通知中心"],["desktop","電腦下載"],["settings","設定・同步"]];
 var SHORT_VIEWS={home:"首頁",capture:"拍照",ledger:"台賬",roster:"名冊",notifications:"通知",desktop:"下載",settings:"設定"};
+var BOTTOM_VIEWS=["home","capture","ledger","notifications","roster","desktop"];
+function navIcon(k){
+  var a='viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  if(k==="home")return '<svg '+a+'><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg>';
+  if(k==="capture")return '<svg '+a+'><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></svg>';
+  if(k==="ledger")return '<svg '+a+'><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h4"/></svg>';
+  if(k==="notifications")return '<svg '+a+'><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>';
+  if(k==="roster")return '<svg '+a+'><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 20c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c2.2.3 3.6 1.9 4 4.3"/></svg>';
+  return '<svg '+a+'><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M12 8v5M9.5 11 12 13.5 14.5 11M9 20.5h6"/></svg>';
+}
+var LOGIN_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M4 12h11M11 7l5 5-5 5"/></svg>';
+var CAMERA_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></svg>';
 /* ================= 狀態（localStorage，起始空白） ================= */
 function blankState(){return{version:2,hazards:[],personnel:[],photos:{},notifications:[],nextId:1,nextPersonId:1,nextNotificationId:1,updatedAt:null}}
 function enforceUniqueAdmin(list){var seen=false;list.forEach(function(x){x.username=x.username||"";x.isAdmin=!!x.isAdmin;if(x.isAdmin){if(seen)x.isAdmin=false;else seen=true}});return list}
@@ -493,33 +555,53 @@ function identityHtml(){
   var me=myIdentity();
   if(me.name&&!loginForm.open){
     var todos=myTodos(me),un=unreadForMe().length;
-    var h='<div class="panel"><h3>目前登入：'+esc(roleLabel(me.role))+'・'+esc(personLabel(me.name,me.title))+(me.department?'・'+esc(me.department):'')+'</h3>'+
-    '<p class="hint">我的待辦 '+todos.length+' 條・我的未讀通知 '+un+' 則（依角色過濾，隨即時同步自動更新）</p>'+
+    return '<section class="login-card"><h3>'+LOGIN_ICON+'目前登入</h3>'+
+    '<p class="login-desc">'+esc(roleLabel(me.role))+'・'+esc(personLabel(me.name,me.title))+(me.department?'・'+esc(me.department):'')+
+    '<br>我的待辦 '+todos.length+' 條・我的未讀通知 '+un+' 則（依角色過濾，隨即時同步自動更新）</p>'+
+    '<div class="role-caps">'+LOGIN_ROLES.map(function(x){
+      return '<button type="button" data-login-role="'+x[0]+'" aria-pressed="'+(me.role===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'+
     '<div class="btnrow"><button type="button" class="btn" id="id-switch">切換身分</button>'+
     '<button type="button" class="btn" id="id-logout">登出</button>'+
-    '<button type="button" class="btn" data-go2="notifications">我的通知</button></div></div>';
-    h+='<h2 class="sec">我的待辦（'+esc(roleLabel(me.role))+'）</h2>';
-    h+=todos.length?todos.slice(0,10).map(hazardRowHtml).join(""):'<div class="empty"><b>目前沒有待辦</b>'+(me.role==="通報"?"你通報的未結案案件會列在這裡。":me.role==="維修"?"指派給你與待派修的案件會列在這裡。":"待你確認的案件會列在這裡。")+'</div>';
-    return h;
+    '<button type="button" class="btn" data-go2="notifications">我的通知</button></div></section>';
   }
   var roleKey=(LOGIN_ROLES.find(function(x){return x[0]===loginForm.role})||[])[2];
   var opts=S.personnel.filter(function(p){return p.active&&p[roleKey]});
-  var h='<div class="panel"><h3>人員登入（自選角色）</h3><p class="hint">選擇通報人員／維修人員／主管，選名冊人員或自填姓名科室登入；身分記在本機，可切換、登出。登入後待辦與通知依角色過濾，通報自動帶入通報人。</p>';
-  h+='<div class="row" role="group" aria-label="選擇登入角色">'+LOGIN_ROLES.map(function(x){
-    return '<button type="button" class="pill" data-login-role="'+x[0]+'" aria-pressed="'+(loginForm.role===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
-  h+='<div class="grid g2" style="margin-top:10px"><label class="f"><span>名冊人員（'+esc(roleLabel(loginForm.role))+'）</span><select id="login-person" aria-label="名冊人員"><option value="">自填姓名（下方）</option>'+
+  var h='<section class="login-card"><h3>'+LOGIN_ICON+'人員登入</h3>'+
+    '<p class="login-desc">自選為通報人員、維修人員或主管登入（選名冊人員或自填姓名科室），系統依你的角色過濾通知與待辦，通報自動帶入通報人，身分記在這台裝置。</p>';
+  h+='<div class="role-caps" role="group" aria-label="選擇登入角色">'+LOGIN_ROLES.map(function(x){
+    return '<button type="button" data-login-role="'+x[0]+'" aria-pressed="'+(loginForm.role===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
+  if(!loginForm.open){
+    h+='<button type="button" class="login-cta" id="login-expand">'+LOGIN_ICON+'登入選擇角色</button></section>';
+    return h;
+  }
+  h+='<div class="login-form"><div class="grid g2"><label class="f"><span>名冊人員（'+esc(roleLabel(loginForm.role))+'）</span><select id="login-person" aria-label="名冊人員"><option value="">自填姓名（下方）</option>'+
     opts.map(function(p){var v=p.name+"\u0001"+p.title+"\u0001"+(p.department||"");
       return '<option value="'+esc(v)+'"'+(loginForm.person===v?" selected":"")+'>'+esc(personLabel(p.name,p.title))+(p.department?"・"+esc(p.department):"")+'</option>'}).join("")+'</select></label>'+
     '<label class="f"><span>自填姓名</span><input type="text" id="login-name" placeholder="姓名" value="'+esc(loginForm.name)+'"></label>'+
     '<label class="f"><span>職稱（可不填）</span><input type="text" id="login-title" placeholder="例如：護理長" value="'+esc(loginForm.title)+'"></label>'+
     '<label class="f"><span>科室單位</span>'+deptSelect("login-dept",loginForm.department)+'</label></div>';
   if(loginForm.error)h+='<p class="msg err on" role="alert">'+esc(loginForm.error)+'</p>';
-  h+='<div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary big" id="login-go">以'+esc(roleLabel(loginForm.role))+'登入</button>'+
-    (me.name?'<button type="button" class="btn" id="login-cancel">取消切換</button>':"")+'</div></div>';
+  h+='<button type="button" class="login-cta" id="login-go">'+LOGIN_ICON+'以'+esc(roleLabel(loginForm.role))+'登入</button>'+
+    (me.name?'<div class="btnrow"><button type="button" class="btn" id="login-cancel">取消切換</button></div>':"")+'</div></section>';
+  return h;
+}
+function homeTodosHtml(){
+  var me=myIdentity();
+  if(!me.name||loginForm.open)return "";
+  var todos=myTodos(me);
+  var h='<h2 class="sec" style="margin-top:22px">我的待辦（'+esc(roleLabel(me.role))+'）</h2>';
+  h+=todos.length?todos.slice(0,10).map(hazardRowHtml).join(""):'<div class="empty"><b>目前沒有待辦</b>'+(me.role==="通報"?"你通報的未結案案件會列在這裡。":me.role==="維修"?"指派給你與待派修的案件會列在這裡。":"待你確認的案件會列在這裡。")+'</div>';
   return h;
 }
 function bindIdentity(){
-  document.querySelectorAll("[data-login-role]").forEach(function(b){b.addEventListener("click",function(){loginForm.role=b.getAttribute("data-login-role");loginForm.person="";render()})});
+  document.querySelectorAll("[data-login-role]").forEach(function(b){b.addEventListener("click",function(){
+    var me=myIdentity();
+    if(me.name&&!loginForm.open&&b.getAttribute("data-login-role")!==me.role){
+      loginForm={role:b.getAttribute("data-login-role"),person:"",name:"",title:"",department:"",error:"",open:true};
+    }else{loginForm.role=b.getAttribute("data-login-role");loginForm.person=""}
+    render()})});
+  var ex=$("login-expand");if(ex)ex.addEventListener("click",function(){loginForm.open=true;render();
+    var n=$("login-name");if(n)n.focus()});
   var sw=$("id-switch");if(sw)sw.addEventListener("click",function(){var me=myIdentity();loginForm={role:me.role||"通報",person:"",name:"",title:"",department:"",error:"",open:true};render()});
   var lo=$("id-logout");if(lo)lo.addEventListener("click",function(){clearIdentity();loginForm.open=false;toast("已登出");renderNav();render()});
   var ca=$("login-cancel");if(ca)ca.addEventListener("click",function(){loginForm.open=false;render()});
@@ -706,13 +788,15 @@ function renderNav(){
   function badge(v){return v[0]==="notifications"&&unread?'<span class="badge" aria-label="未讀 '+unread+' 則">'+unread+'</span>':""}
   $("tabbar").innerHTML=VIEWS.map(function(v){
     return '<button type="button" data-go="'+v[0]+'"'+(view===v[0]?' aria-current="page"':"")+'>'+v[1]+badge(v)+'</button>'}).join("");
-  $("bottombar").innerHTML=VIEWS.map(function(v){
-    return '<button type="button" data-go="'+v[0]+'"'+(view===v[0]?' aria-current="page"':"")+'>'+SHORT_VIEWS[v[0]]+badge(v)+'<i></i></button>'}).join("");
+  $("bottombar").innerHTML=BOTTOM_VIEWS.map(function(k){
+    var v=VIEWS.find(function(x){return x[0]===k});
+    return '<button type="button" data-go="'+k+'" aria-label="'+v[1]+'"'+(view===k?' aria-current="page"':"")+'>'+navIcon(k)+SHORT_VIEWS[k]+badge(v)+'<i></i></button>'}).join("");
   document.querySelectorAll("[data-go]").forEach(function(b){
     b.addEventListener("click",function(){go(b.getAttribute("data-go"))})});
 }
 function go(v){view=v;renderNav();render();window.scrollTo(0,0)}
 function render(){
+  document.body.setAttribute("data-view",view);
   var m=$("main");
   if(view==="home")m.innerHTML=homeHtml(),bindHome();
   else if(view==="capture")m.innerHTML=captureHtml(),bindCapture();
@@ -729,9 +813,15 @@ function render(){
 /* ================= 首頁 ================= */
 function homeHtml(){
   var st=stats(),recent=sortedHazards().slice(0,5),cfg=aiCfg();
-  var h='<h2 class="sec">巡查台賬總覽</h2><p class="sub"><span data-sync-status>即時同步啟動中…</span><br>'+
-    '<span data-ai-source>'+esc(aiSourceStatusText(cfg))+'</span></p>';
+  var h='<section class="sync-card" role="status"><h3><span class="sync-dot" data-sync-dot></span><span data-sync-title>即時同步啟動中…</span></h3>'+
+    '<p data-sync-detail>開啟自動下載・變更自動上傳・每 10 秒自動更新</p></section>';
   h+=identityHtml();
+  h+='<button type="button" class="upload-card" data-go2="capture" aria-label="上傳現場照片">'+
+     '<span class="upload-ic">'+CAMERA_ICON+'</span><span><span class="up-t">上傳現場照片</span>'+
+     '<span class="up-s" style="display:block">拍照或從相冊選圖，AI 立即識別隱患</span></span></button>';
+  h+='<p class="hint" data-ai-source>'+esc(aiSourceStatusText(cfg))+'</p>';
+  h+=homeTodosHtml();
+  h+='<h2 class="sec" style="margin-top:22px">巡查台賬總覽</h2>';
   h+='<div class="grid stats">'+
     [["台賬總數",st.total,""],["通報待派修",st.reported,""],["維修中",st.repairing,""],
      ["待主管",st.awaiting,""],["主管結案",st.closed,""],["高風險未完成",st.highOpen,"alert"],
@@ -1866,10 +1956,21 @@ function syncStatusText(){
   if(syncState.status==="error")return "即時同步暫時失敗，將自動重試"+when+(syncState.lastError?"・"+syncState.lastError:"");
   return "即時同步啟動中…";
 }
+function fmtTime(iso){if(!iso)return"";var d=new Date(iso);if(isNaN(d))return"";
+  return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())}
 function updateSyncUi(){
   var el=$("sync-status");if(el)el.textContent=syncStatusText();
   document.querySelectorAll("[data-sync-status]").forEach(function(x){
     x.textContent=syncStatusText()});
+  var title="即時同步啟動中…",detail="開啟自動下載・變更自動上傳・每 10 秒自動更新",dot="";
+  var when=syncState.lastSyncAt?"・最後同步 "+fmtTime(syncState.lastSyncAt):"";
+  if(syncState.status==="ok"){title="即時同步已開啟";detail="開啟自動下載・變更自動上傳・每 10 秒自動更新"+when}
+  else if(syncState.status==="syncing"){title="即時同步中…";detail="開啟自動下載・變更自動上傳・每 10 秒自動更新"+when;dot="warn"}
+  else if(syncState.status==="offline"){title="目前離線";detail="變更先存本機，恢復連線後自動同步"+when;dot="warn"}
+  else if(syncState.status==="error"){title="即時同步暫時失敗";detail="將自動重試"+when+(syncState.lastError?"・"+syncState.lastError:"");dot="err"}
+  document.querySelectorAll("[data-sync-title]").forEach(function(x){x.textContent=title});
+  document.querySelectorAll("[data-sync-detail]").forEach(function(x){x.textContent=detail});
+  document.querySelectorAll("[data-sync-dot]").forEach(function(x){x.className="sync-dot"+(dot?" "+dot:"")});
 }
 function scheduleSyncUpload(){
   updateSyncUi();
@@ -2118,6 +2219,7 @@ $("modal").addEventListener("click",function(e){if(e.target===this)closeDetail()
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"&&detailId!=null)closeDetail()});
 loadState();
+var _hs=$("hero-settings");if(_hs)_hs.addEventListener("click",function(){go("settings")});
 renderNav();
 render();
 startRealtimeSync();
@@ -2127,7 +2229,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   navigator.serviceWorker.addEventListener('controllerchange',function(){
     if(hadController&&!sessionStorage.getItem('huiyan-sw-reloaded')){
       sessionStorage.setItem('huiyan-sw-reloaded','1');location.reload()}});
-  navigator.serviceWorker.register('sw.js?v=1.3.0',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
+  navigator.serviceWorker.register('sw.js?v=1.3.2',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
 </script>
 </body>
 </html>

@@ -223,7 +223,7 @@ footer a{color:inherit}
   <div class="wrap">
     <div class="mark" aria-hidden="true">慧</div>
     <div>
-      <div class="form-no">HAZARD LEDGER · 公版 v1.3.0</div>
+      <div class="form-no">HAZARD LEDGER · 公版 v1.3.1</div>
       <h1>慧眼識患</h1>
       <p>現場拍照，AI 識別隱患，台賬追蹤整改（通報 → 維修 → 主管）</p>
       <p id="sync-status" role="status" style="font-size:13px;font-weight:800;margin-top:4px">即時同步啟動中…</p>
@@ -468,12 +468,69 @@ function notifyHazard(h,role,name,title,titleText,message){
     recipientName:name||"",recipientTitle:title||"",title:titleText,message:message,
     createdAt:new Date().toISOString(),readAt:null});}
 function unreadNotifications(){return S.notifications.filter(function(n){return !n.readAt})}
-function myIdentity(){try{return decodePerson(localStorage.getItem(LS_ME)||"")}catch(e){return{name:"",title:""}}}
-function notificationForMe(n,me){if(!me.name)return false;
+var LOGIN_ROLES=[["通報","通報人員","canReport"],["維修","維修人員","canRepair"],["主管","主管","canConfirm"]];
+function myIdentity(){try{var raw=localStorage.getItem(LS_ME)||"";if(!raw)return{role:"",name:"",title:"",department:""};
+  try{var d=JSON.parse(raw);if(d&&d.role&&d.name)return{role:d.role,name:d.name,title:d.title||"",department:d.department||""}}catch(e){}
+  var o=decodePerson(raw);return{role:o.name?"通報":"",name:o.name,title:o.title,department:""}}catch(e){return{role:"",name:"",title:"",department:""}}}
+function saveIdentity(me){localStorage.setItem(LS_ME,JSON.stringify(me));
+  if(me.role==="通報"&&!draft.reporter){draft.reporter=me.name;draft.reporterTitle=me.title;if(me.department&&!draft.department)draft.department=me.department}}
+function clearIdentity(){localStorage.removeItem(LS_ME)}
+function roleLabel(r){var f=LOGIN_ROLES.find(function(x){return x[0]===r});return f?f[1]:r}
+function notificationForMe(n,me){me=me||myIdentity();if(!me.name||!me.role)return false;
+  if(n.role!==me.role)return false;
   if(n.recipientName)return n.recipientName===me.name&&(!n.recipientTitle||n.recipientTitle===me.title);
-  var p=S.personnel.find(function(x){return x.name===me.name&&x.title===me.title});
-  if(!p)return false;
-  return (n.role==="維修"&&p.canRepair)||(n.role==="主管"&&p.canConfirm)||(n.role==="通報"&&p.canReport);}
+  return true}
+function myTodos(me){me=me||myIdentity();if(!me.name)return[];
+  return sortedHazards().filter(function(h){
+    if(me.role==="通報")return h.reporter===me.name&&h.workflow!=="已結案";
+    if(me.role==="維修")return (h.workflow==="通報"||h.workflow==="維修")&&(!h.assigneeName||h.assigneeName===me.name);
+    if(me.role==="主管")return h.workflow==="主管"&&(!h.supervisorName||h.supervisorName===me.name);
+    return false})}
+function unreadForMe(){var me=myIdentity();var u=unreadNotifications();
+  return me.name?u.filter(function(n){return notificationForMe(n,me)}):u}
+var loginForm={role:"通報",person:"",name:"",title:"",department:"",error:"",open:false};
+function identityHtml(){
+  var me=myIdentity();
+  if(me.name&&!loginForm.open){
+    var todos=myTodos(me),un=unreadForMe().length;
+    var h='<div class="panel"><h3>目前登入：'+esc(roleLabel(me.role))+'・'+esc(personLabel(me.name,me.title))+(me.department?'・'+esc(me.department):'')+'</h3>'+
+    '<p class="hint">我的待辦 '+todos.length+' 條・我的未讀通知 '+un+' 則（依角色過濾，隨即時同步自動更新）</p>'+
+    '<div class="btnrow"><button type="button" class="btn" id="id-switch">切換身分</button>'+
+    '<button type="button" class="btn" id="id-logout">登出</button>'+
+    '<button type="button" class="btn" data-go2="notifications">我的通知</button></div></div>';
+    h+='<h2 class="sec">我的待辦（'+esc(roleLabel(me.role))+'）</h2>';
+    h+=todos.length?todos.slice(0,10).map(hazardRowHtml).join(""):'<div class="empty"><b>目前沒有待辦</b>'+(me.role==="通報"?"你通報的未結案案件會列在這裡。":me.role==="維修"?"指派給你與待派修的案件會列在這裡。":"待你確認的案件會列在這裡。")+'</div>';
+    return h;
+  }
+  var roleKey=(LOGIN_ROLES.find(function(x){return x[0]===loginForm.role})||[])[2];
+  var opts=S.personnel.filter(function(p){return p.active&&p[roleKey]});
+  var h='<div class="panel"><h3>人員登入（自選角色）</h3><p class="hint">選擇通報人員／維修人員／主管，選名冊人員或自填姓名科室登入；身分記在本機，可切換、登出。登入後待辦與通知依角色過濾，通報自動帶入通報人。</p>';
+  h+='<div class="row" role="group" aria-label="選擇登入角色">'+LOGIN_ROLES.map(function(x){
+    return '<button type="button" class="pill" data-login-role="'+x[0]+'" aria-pressed="'+(loginForm.role===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
+  h+='<div class="grid g2" style="margin-top:10px"><label class="f"><span>名冊人員（'+esc(roleLabel(loginForm.role))+'）</span><select id="login-person" aria-label="名冊人員"><option value="">自填姓名（下方）</option>'+
+    opts.map(function(p){var v=p.name+"\u0001"+p.title+"\u0001"+(p.department||"");
+      return '<option value="'+esc(v)+'"'+(loginForm.person===v?" selected":"")+'>'+esc(personLabel(p.name,p.title))+(p.department?"・"+esc(p.department):"")+'</option>'}).join("")+'</select></label>'+
+    '<label class="f"><span>自填姓名</span><input type="text" id="login-name" placeholder="姓名" value="'+esc(loginForm.name)+'"></label>'+
+    '<label class="f"><span>職稱（可不填）</span><input type="text" id="login-title" placeholder="例如：護理長" value="'+esc(loginForm.title)+'"></label>'+
+    '<label class="f"><span>科室單位</span>'+deptSelect("login-dept",loginForm.department)+'</label></div>';
+  if(loginForm.error)h+='<p class="msg err on" role="alert">'+esc(loginForm.error)+'</p>';
+  h+='<div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary big" id="login-go">以'+esc(roleLabel(loginForm.role))+'登入</button>'+
+    (me.name?'<button type="button" class="btn" id="login-cancel">取消切換</button>':"")+'</div></div>';
+  return h;
+}
+function bindIdentity(){
+  document.querySelectorAll("[data-login-role]").forEach(function(b){b.addEventListener("click",function(){loginForm.role=b.getAttribute("data-login-role");loginForm.person="";render()})});
+  var sw=$("id-switch");if(sw)sw.addEventListener("click",function(){var me=myIdentity();loginForm={role:me.role||"通報",person:"",name:"",title:"",department:"",error:"",open:true};render()});
+  var lo=$("id-logout");if(lo)lo.addEventListener("click",function(){clearIdentity();loginForm.open=false;toast("已登出");renderNav();render()});
+  var ca=$("login-cancel");if(ca)ca.addEventListener("click",function(){loginForm.open=false;render()});
+  var goBtn=$("login-go");if(goBtn)goBtn.addEventListener("click",function(){
+    var pv=val("login-person"),name=val("login-name").trim(),title=val("login-title").trim(),dept=val("login-dept");
+    if(pv){var a=pv.split("\u0001");name=a[0];title=a[1]||"";dept=a[2]||dept}
+    if(!name){loginForm.error="請選擇名冊人員，或自填姓名。";loginForm.name=name;render();return}
+    saveIdentity({role:loginForm.role,name:name,title:title,department:dept});
+    loginForm.open=false;loginForm.error="";notifFilter="mine";
+    toast("已以"+roleLabel(loginForm.role)+"登入："+name);renderNav();render()});
+}
 /* ================= 小工具 ================= */
 function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;")
   .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
@@ -645,7 +702,7 @@ function hazardRowHtml(h){
 /* ================= 導覽 ================= */
 var view="home";
 function renderNav(){
-  var unread=unreadNotifications().length;
+  var unread=unreadForMe().length;
   function badge(v){return v[0]==="notifications"&&unread?'<span class="badge" aria-label="未讀 '+unread+' 則">'+unread+'</span>':""}
   $("tabbar").innerHTML=VIEWS.map(function(v){
     return '<button type="button" data-go="'+v[0]+'"'+(view===v[0]?' aria-current="page"':"")+'>'+v[1]+badge(v)+'</button>'}).join("");
@@ -674,12 +731,13 @@ function homeHtml(){
   var st=stats(),recent=sortedHazards().slice(0,5),cfg=aiCfg();
   var h='<h2 class="sec">巡查台賬總覽</h2><p class="sub"><span data-sync-status>即時同步啟動中…</span><br>'+
     '<span data-ai-source>'+esc(aiSourceStatusText(cfg))+'</span></p>';
+  h+=identityHtml();
   h+='<div class="grid stats">'+
     [["台賬總數",st.total,""],["通報待派修",st.reported,""],["維修中",st.repairing,""],
      ["待主管",st.awaiting,""],["主管結案",st.closed,""],["高風險未完成",st.highOpen,"alert"],
      ["逾期未結案",st.overdue,"alert"],["近 7 天新增",st.newThisWeek,""],["結案率",st.closeRate,""]]
     .map(function(x){return '<div class="stat '+x[2]+'"><div class="l">'+x[0]+'</div><div class="n">'+x[1]+'</div></div>'}).join("")+'</div>';
-  var unread=unreadNotifications().length;
+  var unread=unreadForMe().length;
   if(unread>0)h+='<button type="button" class="alertbar" style="border-color:var(--accent);background:var(--surface);color:var(--text)" data-go2="notifications">通知中心有 '+unread+' 則未讀（維修／主管／通報），點此查看</button>';
   if(st.overdue>0)h+='<button type="button" class="alertbar" id="home-overdue">有 '+st.overdue+
     ' 條隱患已逾期未結案（高 3 天／中 7 天／低 14 天），點此優先處理</button>';
@@ -697,7 +755,7 @@ function homeHtml(){
     '<div class="empty"><b>尚無記錄</b>巡查時拍下現場照片，AI 幫你列出隱患並保存到台賬；無裝置端 AI 與 Key 也可手工補錄。</div>';
   return h;
 }
-function bindHome(){
+function bindHome(){bindIdentity();
   var ov=$("home-overdue");
   if(ov)ov.addEventListener("click",function(){
     F=emptyFilters();F.overdueOnly=true;F.sort="overdue";go("ledger")});
@@ -708,6 +766,7 @@ function bindHome(){
 var draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
   assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,busyLabel:"",error:"",msg:"",aiSource:""};
 function captureHtml(){
+  var _me=myIdentity();if(_me.role==="通報"&&!draft.reporter){draft.reporter=_me.name;draft.reporterTitle=_me.title;if(_me.department&&!draft.department)draft.department=_me.department}
   var cfg=aiCfg(),checked=draft.items.filter(function(i){return i.checked}).length;
   var h='<h2 class="sec">識別與記錄</h2><p class="sub">上傳現場照片（最多 '+MAX_PHOTOS+
     ' 張），AI 列出可見隱患後逐條確認保存；支援裝置端 AI 時照片加入後自動在本機判斷，無裝置端 AI 時改用自備雲端 Key，皆無時手工補錄。</p>';
@@ -1426,7 +1485,7 @@ function bindRoster(){
 }
 
 /* ================= 通知中心（站內） ================= */
-var notifFilter="all";
+var notifFilter=myIdentity().name?"mine":"all";
 function notificationsHtml(){
   var me=myIdentity(),unread=unreadNotifications().length;
   var rows=S.notifications.slice().sort(function(a,b){
@@ -1436,13 +1495,7 @@ function notificationsHtml(){
   else if(notifFilter!=="all")rows=rows.filter(function(n){return n.role===notifFilter});
   var h='<h2 class="sec">通知中心</h2><p class="sub">新通報通知維修、維修完成通知主管、主管結案通知通報人。'+
     '此為站內通知，LINE／簡訊／Email 外部推播尚未串接；通知隨即時同步自動更新，其他裝置開啟同一頁即可收到。</p>';
-  h+='<div class="panel"><div class="grid g2"><label class="f"><span>我是誰（本機記住，用於「我的」篩選）</span>'+
-    '<select id="n-me" aria-label="我是誰"><option value="">尚未選擇</option>'+
-    S.personnel.filter(function(p){return p.active}).map(function(p){
-      var v=p.name+"\u0001"+p.title;
-      return '<option value="'+esc(v)+'"'+(me.name===p.name&&me.title===p.title?" selected":"")+'>'+
-        esc(personLabel(p.name,p.title))+'・'+esc(roleBadges(p).join("／"))+'</option>'}).join("")+
-    '</select></label><div><p style="margin:4px 0"><b>未讀 '+unread+' 則</b>／共 '+S.notifications.length+' 則</p>'+
+  h+='<div class="panel"><div class="grid g2"><div><p style="margin:4px 0"><b>'+(me.name?esc(roleLabel(me.role))+"・"+esc(personLabel(me.name,me.title)):"尚未登入")+'</b></p><p class="hint">在首頁自選通報／維修／主管登入後，「我的」依角色過濾。</p><div class="btnrow"><button type="button" class="btn" data-go2="home">切換身分</button></div></div><div><p style="margin:4px 0"><b>未讀 '+unread+' 則</b>／共 '+S.notifications.length+' 則</p>'+
     '<div class="btnrow" style="margin-top:6px"><button type="button" class="btn" id="n-read-all" '+(unread?"":"disabled")+'>全部標為已讀</button>'+
     '<button type="button" class="btn" id="n-clear-read">清除已讀</button></div></div></div>';
   h+='<div class="filters"><div class="row" role="group" aria-label="依通知對象篩選">'+
@@ -1463,9 +1516,7 @@ function notificationsHtml(){
   return h;
 }
 function bindNotifications(){
-  var me=$("n-me");
-  if(me)me.addEventListener("change",function(){
-    if(me.value)localStorage.setItem(LS_ME,me.value);else localStorage.removeItem(LS_ME);render()});
+  document.querySelectorAll("[data-go2]").forEach(function(b){b.addEventListener("click",function(){loginForm.open=true;go(b.getAttribute("data-go2"))})});
   document.querySelectorAll("[data-n-filter]").forEach(function(b){
     b.addEventListener("click",function(){notifFilter=b.getAttribute("data-n-filter");render()})});
   var ra=$("n-read-all");

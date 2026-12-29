@@ -7,7 +7,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <title>慧眼識患（公版）— 現場拍照 AI 隱患記錄</title>
-<meta name="description" content="現場拍照識別職業安全衛生隱患，台賬追蹤通報、維修與主管。靜態公版：資料存使用者自己的瀏覽器，AI 使用自備免費 Key。">
+<meta name="description" content="現場拍照識別職業安全衛生隱患，台賬追蹤通報、維修與主管。靜態公版：資料存使用者自己的瀏覽器，即時同步，AI 優先使用手機裝置端判斷、無則自備免費 Key。">
 <style>
 :root{
   --bg:#fafaf7; --surface:#ffffff; --surface2:#f1f0e8; --text:#1b1b18; --dim:#6e6e66;
@@ -223,9 +223,10 @@ footer a{color:inherit}
   <div class="wrap">
     <div class="mark" aria-hidden="true">慧</div>
     <div>
-      <div class="form-no">HAZARD LEDGER · 公版 v1.2.2</div>
+      <div class="form-no">HAZARD LEDGER · 公版 v1.3.0</div>
       <h1>慧眼識患</h1>
       <p>現場拍照，AI 識別隱患，台賬追蹤整改（通報 → 維修 → 主管）</p>
+      <p id="sync-status" role="status" style="font-size:13px;font-weight:800;margin-top:4px">即時同步啟動中…</p>
     </div>
   </div>
 </header>
@@ -235,7 +236,7 @@ footer a{color:inherit}
 <main class="wrap" id="main"></main>
 <div class="wrap">
   <footer>
-    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），已內建公開預設 Supabase 同步專案（開啟即可手動上傳／下載；此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬，正式使用請在「設定・同步」改填自有專案）；也可用 JSON 匯出備份。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 識別使用使用者自備的免費 Key（只存本機、不含在任何匯出檔），無 Key 時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知只在本系統內顯示，LINE／簡訊／Email 外部推播未串接。</p>
+    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），已內建公開預設 Supabase 同步專案（即時同步：開啟自動下載、變更自動上傳、每 10 秒自動更新，衝突以最新時間為準；此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬，正式使用請在「設定・同步」改填自有專案）；也可用 JSON 匯出備份。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 優先使用手機裝置端判斷（window.ai／Gemini Nano，支援時照片加入後自動在本機識別），裝置不支援時改用使用者自備的免費 Key（只存本機、不含在任何匯出檔），兩者皆無時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知只在本系統內顯示，LINE／簡訊／Email 外部推播未串接。</p>
     <p>科室單位清單（52 個）為範例編制，其他單位請依貴單位編制以自填方式使用。</p>
     <p>設計方法：unslop by <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">Damir Sokolovsky</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授權致謝。</p>
   </footer>
@@ -293,9 +294,16 @@ function loadState(){
     normalizeState();
   }catch(e){S=blankState()}
 }
-function saveState(){
-  S.updatedAt=new Date().toISOString();
-  try{localStorage.setItem(LS_DATA,JSON.stringify(S));return true}
+var syncDirty=false,syncUploadTimer=null;
+function saveState(opts){
+  if(!(opts&&opts.preserveUpdatedAt)){
+    /* 時間戳單調遞增：本機變更永遠新於剛下載的雲端版本，避免時鐘偏差覆寫 */
+    var prevT=Date.parse(S.updatedAt||"")||0;
+    S.updatedAt=new Date(Math.max(Date.now(),prevT+1)).toISOString();
+  }
+  try{localStorage.setItem(LS_DATA,JSON.stringify(S));
+    if(!(opts&&opts.fromSync)){syncDirty=true;scheduleSyncUpload()}
+    return true}
   catch(e){toast("本機儲存空間不足：請先匯出 JSON 備份，並減少照片數量");return false}
 }
 var AI_PROVIDERS=[["gemini","Google Gemini"],["openai","OpenAI"],["meta","Meta AI"],["grok","Grok"]];
@@ -326,6 +334,86 @@ function aiReady(cfg){cfg=cfg||aiCfg();
 function aiStatusText(cfg,p){cfg=cfg||aiCfg();
   if(p==="meta")return (cfg.keys.meta.trim()&&cfg.metaBaseUrl.trim())?"已設定 Key":"未設定・不可用";
   return String(cfg.keys[p]||"").trim()?"已設定 Key":"未設定・不可用";
+}
+/* ================= 裝置端 AI（手機內建，優先） =================
+   優先偵測 window.LanguageModel（Prompt API，如 Gemini Nano）與舊版
+   window.ai.languageModel；支援時照片加入後自動在本機判斷，照片不離開裝置。
+   不支援時才改用下方自備雲端 Key，介面明示目前實際來源。 */
+var deviceAi={status:"unknown",detail:""};
+function aiSourceStatusText(cfg){
+  cfg=cfg||aiCfg();
+  if(deviceAi.status==="available")return "AI 自動模式：目前使用手機裝置端 AI（window.ai／Gemini Nano），照片加入後自動在本機判斷，不需 Key。";
+  if(deviceAi.status==="downloadable"||deviceAi.status==="downloading")return "AI 自動模式：手機裝置端 AI 可用但模型需先下載，首次識別會自動下載模型後在本機判斷。";
+  if(deviceAi.status==="checking"||deviceAi.status==="unknown")return "AI 自動模式：正在偵測手機裝置端 AI（window.ai／Gemini Nano）…";
+  return aiReady(cfg)
+    ?"AI 自動模式：此裝置無裝置端 AI，目前使用雲端 "+aiProviderLabel(cfg.provider)+"（自備 Key，照片會送給該服務商）。"
+    :"AI 自動模式：此裝置無裝置端 AI，雲端 "+aiProviderLabel(cfg.provider)+" 尚未設定 Key・不可用，可手工補錄或到「設定・同步」填 Key。";
+}
+function updateAiSourceUi(){
+  document.querySelectorAll("[data-ai-source]").forEach(function(el){
+    el.textContent=aiSourceStatusText()});
+}
+async function checkDeviceAi(){
+  if(deviceAi.status==="checking")return deviceAi.status;
+  deviceAi.status="checking";updateAiSourceUi();
+  try{
+    var opts={expectedInputs:[{type:"image"}],
+      expectedOutputs:[{type:"text",languages:["zh"]}]};
+    if(window.LanguageModel&&typeof LanguageModel.availability==="function"){
+      var a;
+      try{a=await LanguageModel.availability(opts)}
+      catch(e){a=await LanguageModel.availability()}
+      deviceAi.status=(a==="available")?"available":
+        (a==="downloadable"||a==="downloading")?a:"unavailable";
+      deviceAi.detail=String(a||"");
+    }else if(window.ai&&(ai.languageModel||ai.assistant)){
+      var lm=ai.languageModel||ai.assistant;
+      if(typeof lm.capabilities==="function"){
+        var c=await lm.capabilities();
+        var av=c&&(c.available||c.availability);
+        deviceAi.status=(av==="readily"||av==="available")?"available":
+          (av==="after-download"||av==="downloadable"||av==="downloading")?"downloadable":"unavailable";
+        deviceAi.detail=String(av||"");
+      }else if(typeof lm.create==="function"){
+        deviceAi.status="downloadable";deviceAi.detail="create-only";
+      }else deviceAi.status="unavailable";
+    }else deviceAi.status="unavailable";
+  }catch(e){deviceAi.status="unavailable";deviceAi.detail=e&&e.message?e.message:""}
+  updateAiSourceUi();
+  return deviceAi.status;
+}
+function dataUrlToBlob(dataUrl){
+  var parts=String(dataUrl).split(","),mime=(parts[0].match(/:(.*?);/)||[])[1]||"image/jpeg";
+  var bin=atob(parts[1]||""),arr=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  return new Blob([arr],{type:mime});
+}
+async function identifyDevice(){
+  var session=null;
+  var monitor=function(m){if(m&&m.addEventListener)m.addEventListener("downloadprogress",function(e){
+    deviceAi.status="downloading";updateAiSourceUi()})};
+  if(window.LanguageModel&&typeof LanguageModel.create==="function"){
+    try{session=await LanguageModel.create({
+      expectedInputs:[{type:"image"}],
+      expectedOutputs:[{type:"text",languages:["zh"]}],
+      initialPrompts:[{role:"system",content:"你是職業安全衛生稽核員，只回傳 JSON，不要其他文字。"}],
+      monitor:monitor})}
+    catch(e){session=await LanguageModel.create({monitor:monitor})}
+  }else if(window.ai&&(ai.languageModel||ai.assistant)){
+    var lm=ai.languageModel||ai.assistant;
+    try{session=await lm.create({systemPrompt:"你是職業安全衛生稽核員，只回傳 JSON，不要其他文字。"})}
+    catch(e){session=await lm.create()}
+  }
+  if(!session)throw new Error("此裝置無裝置端 AI");
+  try{
+    var content=[{type:"text",value:aiPrompt()}].concat(draft.photos.map(function(p){
+      return{type:"image",value:dataUrlToBlob(p.dataUrl)}}));
+    var out;
+    try{out=await session.prompt([{role:"user",content:content}])}
+    catch(e){out=await session.prompt(content)}
+    deviceAi.status="available";updateAiSourceUi();
+    return typeof out==="string"?out:String((out&&out.text)||out||"");
+  }finally{if(session.destroy)try{session.destroy()}catch(e){}}
 }
 /* 公開預設同步專案（作者指定寫入）：任何人開啟本頁即可讀寫雲端同一列
    （表 huiyan_state、id = main）。可改填自有專案覆蓋；清除設定回復此預設。 */
@@ -578,13 +666,14 @@ function render(){
   else m.innerHTML=settingsHtml(),bindSettings();
   document.querySelectorAll("[data-open-hazard]").forEach(function(el){
     el.addEventListener("click",function(){openDetail(Number(el.getAttribute("data-open-hazard")))})});
+  if(typeof updateSyncUi==="function")updateSyncUi();
+  updateAiSourceUi();
 }
 /* ================= 首頁 ================= */
 function homeHtml(){
   var st=stats(),recent=sortedHazards().slice(0,5),cfg=aiCfg();
-  var h='<h2 class="sec">巡查台賬總覽</h2><p class="sub">資料存本機瀏覽器；'+
-    (aiReady(cfg)?"AI（"+aiProviderLabel(cfg.provider)+"）已設定自備 Key，可拍照識別。":
-      aiProviderLabel(cfg.provider)+" 尚未設定 Key・不可用，可先手工記錄，或到「設定・同步」填自己的 Key。")+'</p>';
+  var h='<h2 class="sec">巡查台賬總覽</h2><p class="sub"><span data-sync-status>即時同步啟動中…</span><br>'+
+    '<span data-ai-source>'+esc(aiSourceStatusText(cfg))+'</span></p>';
   h+='<div class="grid stats">'+
     [["台賬總數",st.total,""],["通報待派修",st.reported,""],["維修中",st.repairing,""],
      ["待主管",st.awaiting,""],["主管結案",st.closed,""],["高風險未完成",st.highOpen,"alert"],
@@ -600,12 +689,12 @@ function homeHtml(){
     '<div class="panel" style="margin:0"><h3>人員名冊</h3><p class="hint">目前 '+S.personnel.length+
     ' 人。建立通報／維修／主管／管理員（含職稱與帳號）後，記錄與詳情可直接指派。</p>'+
     '<div class="btnrow"><button type="button" class="btn" data-go2="roster">管理名冊</button></div></div>'+
-    '<div class="panel" style="margin:0"><h3>電腦下載與備份</h3><p class="hint">電腦端表格篩選、匯出 CSV／Excel、列印；JSON 備份與 Supabase 同步在設定頁。</p>'+
+    '<div class="panel" style="margin:0"><h3>電腦下載與備份</h3><p class="hint">電腦端表格篩選、匯出 CSV／Excel、列印；即時同步自動進行，JSON 備份與同步設定在設定頁。</p>'+
     '<div class="btnrow"><button type="button" class="btn" data-go2="desktop">電腦下載</button>'+
     '<button type="button" class="btn" data-go2="settings">設定・同步</button></div></div></div>';
   h+='<h2 class="sec" style="margin-top:22px">最近記錄</h2>';
   h+=recent.length?recent.map(hazardRowHtml).join(""):
-    '<div class="empty"><b>尚無記錄</b>巡查時拍下現場照片，AI 幫你列出隱患並保存到台賬；沒有 Key 也可手工補錄。</div>';
+    '<div class="empty"><b>尚無記錄</b>巡查時拍下現場照片，AI 幫你列出隱患並保存到台賬；無裝置端 AI 與 Key 也可手工補錄。</div>';
   return h;
 }
 function bindHome(){
@@ -617,15 +706,15 @@ function bindHome(){
 }
 /* ================= 拍照識別與記錄 ================= */
 var draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
-  assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,error:"",msg:""};
+  assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,busyLabel:"",error:"",msg:"",aiSource:""};
 function captureHtml(){
   var cfg=aiCfg(),checked=draft.items.filter(function(i){return i.checked}).length;
   var h='<h2 class="sec">識別與記錄</h2><p class="sub">上傳現場照片（最多 '+MAX_PHOTOS+
-    ' 張），AI 列出可見隱患後逐條確認保存；無 Key 時直接手工補錄。</p>';
+    ' 張），AI 列出可見隱患後逐條確認保存；支援裝置端 AI 時照片加入後自動在本機判斷，無裝置端 AI 時改用自備雲端 Key，皆無時手工補錄。</p>';
   h+='<section aria-label="現場照片"><h3 style="margin:0 0 8px">現場照片 <span class="hint">'+draft.photos.length+"/"+MAX_PHOTOS+' 張</span></h3>';
   if(!draft.photos.length){
     h+='<button type="button" class="drop" id="btn-pick"><div style="font-size:34px" aria-hidden="true">◎</div>'+
-       '<div class="big-t">上傳現場照片</div><div class="hint">點此拍照或從相冊選圖，一次最多 '+MAX_PHOTOS+' 張；照片只存本機</div></button>';
+       '<div class="big-t">上傳現場照片</div><div class="hint">點此拍照或從相冊選圖，一次最多 '+MAX_PHOTOS+' 張；照片存本機並隨即時同步上傳雲端台賬</div></button>';
   }else{
     h+='<div class="scanwrap"><div class="photos">'+draft.photos.map(function(p,i){
       return '<div class="ph"><img src="'+p.dataUrl+'" alt="現場照片 '+(i+1)+'">'+
@@ -650,29 +739,36 @@ function captureHtml(){
   if(!S.personnel.length)
     h+='<button type="button" class="btn" id="c-go-roster" style="justify-content:flex-start">名冊尚無人員：先建立通報／維修／主管／管理員（含職稱與帳號），之後就能直接指派</button>';
   h+='<label class="f"><span>補充說明（給 AI 參考，可不填）</span><input type="text" id="c-note" placeholder="例如：施工中區域、剛完成檢修" value="'+esc(draft.note)+'"></label></section>';
-  if(aiReady(cfg)){
-    h+='<button type="button" class="btn ink big" id="btn-identify" style="margin-top:16px" '+
+  var devOk=deviceAi.status==="available"||deviceAi.status==="downloadable"||deviceAi.status==="downloading";
+  var devChecking=deviceAi.status==="checking"||deviceAi.status==="unknown";
+  h+='<div class="panel" style="margin-top:16px"><h3>AI 自動模式（裝置端優先）</h3>'+
+     '<p class="hint" data-ai-source>'+esc(aiSourceStatusText(cfg))+'</p>';
+  if(devOk||devChecking||aiReady(cfg)){
+    h+='<button type="button" class="btn ink big" id="btn-identify" style="margin-top:8px" '+
       (!draft.photos.length||draft.busy?"disabled":"")+'>'+
-      (draft.busy?aiProviderLabel(cfg.provider)+" 正在識別隱患…":
-        "用 "+aiProviderLabel(cfg.provider)+(draft.items.some(function(i){return i.source==="ai"})?" 重新識別":" 開始識別"))+'</button>'+
-      (draft.busy?'<p class="hint" style="text-align:center" role="status">'+aiProviderLabel(cfg.provider)+
-        ' 正在檢視 '+draft.photos.length+' 張照片，列出可見隱患，通常十幾秒內完成</p>':"");
+      (draft.busy?esc(draft.busyLabel||"AI 正在識別隱患…"):
+        (devOk?"用手機裝置端 AI":devChecking?"開始識別（自動偵測裝置端 AI）":
+          "用雲端 "+aiProviderLabel(cfg.provider))+
+        (draft.items.some(function(i){return i.source==="ai"})?" 重新識別":" 開始識別"))+'</button>'+
+      (draft.busy?'<p class="hint" style="text-align:center" role="status">'+esc(draft.busyLabel||"AI 正在識別")+
+        '，檢視 '+draft.photos.length+' 張照片，列出可見隱患</p>':"")+
+      (!aiReady(cfg)&&devOk?'<p class="hint">未設定雲端 Key 也可識別：判斷在本機完成。裝置端失敗時不會自動把照片送雲端。</p>':"");
   }else{
-    h+='<div class="panel" style="margin-top:16px"><h3>'+aiProviderLabel(cfg.provider)+' 尚未設定・不可用</h3>'+
-       '<p class="hint">本公版不內建任何 Key。'+
-       (cfg.provider==="meta"?"Meta 未提供一般公開 API，需填入你取得的 Llama API 位址、模型與 Key。":
+    h+='<p class="hint">此裝置無裝置端 AI，雲端 '+aiProviderLabel(cfg.provider)+' 尚未設定・不可用。本公版不內建任何 Key；'+
+       (cfg.provider==="meta"?"Meta 需填入你取得的 Llama API 位址、模型與 Key。":
         "填入你自己的 Key（只存本機）即可拍照識別。")+
        '未設定前不會假裝識別；也能在下方手工補錄，台賬與流程照常使用。</p>'+
-       '<div class="btnrow"><button type="button" class="btn primary" id="c-go-settings">到設定頁填 Key</button></div></div>';
+       '<div class="btnrow"><button type="button" class="btn primary" id="c-go-settings">到設定頁填 Key</button></div>';
   }
+  h+='</div>';
   if(draft.error)h+='<p class="msg err on" role="alert">'+esc(draft.error)+'</p>';
   if(draft.summary&&!draft.busy)
     h+='<div class="panel" style="margin-top:14px"><h3>現場概況</h3><p>'+esc(draft.summary)+'</p>'+
-       '<p class="hint">AI 識別結果可能有誤，請逐條確認、修改後再勾選保存。</p></div>';
+       '<p class="hint">'+(draft.aiSource?"本次判斷來源："+esc(draft.aiSource)+"。":"")+'AI 識別結果可能有誤，請逐條確認、修改後再勾選保存。</p></div>';
   h+='<section style="margin-top:18px" aria-label="隱患條目"><h3 style="margin:0 0 10px">隱患條目 '+
      '<span class="hint">已勾選 '+checked+"/"+draft.items.length+' 條</span></h3>';
   h+=draft.items.length?draft.items.map(itemHtml).join(""):
-     '<div class="empty">上傳照片後點「開始識別」，或直接手工補錄一條隱患。</div>';
+     '<div class="empty">上傳照片後裝置端 AI 會自動識別（支援時），或點「開始識別」／手工補錄一條隱患。</div>';
   h+='<button type="button" class="btn big" id="btn-manual" style="border-style:dashed;margin-top:4px">＋ 手工補錄一條</button></section>';
   if(draft.msg)h+='<p class="msg warn on" role="alert">'+esc(draft.msg)+'</p>';
   h+='<button type="button" class="btn primary big" id="btn-save" style="margin-top:16px">保存隱患'+
@@ -717,7 +813,7 @@ function bindCapture(){
       syncCaptureForm();pair[1](decodePerson(el.value));render()})});
   var rn=$("c-reporter-name");
   if(rn)rn.addEventListener("input",function(){draft.reporter=rn.value;draft.reporterTitle=""});
-  var idb=$("btn-identify");if(idb)idb.addEventListener("click",identify);
+  var idb=$("btn-identify");if(idb)idb.addEventListener("click",function(){identify(false)});
   $("btn-manual").addEventListener("click",function(){syncCaptureForm();
     draft.items.push({key:uid(),title:"",description:"",category:"其他",riskLevel:"中",
       suggestion:"",source:"manual",checked:true});render()});
@@ -757,7 +853,8 @@ function processPhoto(file){
     img.src=url;
   });
 }
-/* AI 識別：使用者自備 Key，瀏覽器直連服務商；無 Key 不呼叫 */
+/* AI 識別：裝置端（window.ai／Gemini Nano）優先，自動在本機判斷；
+   無裝置端 AI 時改用自備雲端 Key 並明示來源；皆無不假裝識別 */
 function aiPrompt(){
   var ctx=[draft.location?"拍攝地點："+draft.location:"",
            draft.department?"科室單位："+draft.department:"",
@@ -788,54 +885,82 @@ function parseAiJson(text){
       confidence:RISKS.indexOf(h.confidence)>=0?h.confidence:"中",
       source:"ai",checked:true}}).filter(function(h){return h.title})};
 }
-async function identify(){
+async function identifyCloud(cfg){
+  if(cfg.provider==="gemini"){
+    var parts=[{text:aiPrompt()}].concat(draft.photos.map(function(p){
+      return{inline_data:{mime_type:"image/jpeg",data:p.dataUrl.split(",")[1]||""}}}));
+    var model=cfg.models.gemini.trim()||AI_DEFAULT_MODEL.gemini;
+    var r2=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+
+      encodeURIComponent(model)+":generateContent",{method:"POST",
+      headers:{"Content-Type":"application/json","x-goog-api-key":cfg.keys.gemini.trim()},
+      body:JSON.stringify({contents:[{parts:parts}],
+        generationConfig:{responseMimeType:"application/json"}})});
+    var j2=await r2.json().catch(function(){return{}});
+    if(!r2.ok)throw new Error((j2.error&&j2.error.message)||("AI 服務回應錯誤（HTTP "+r2.status+"）"));
+    var cand=j2.candidates&&j2.candidates[0];
+    return cand&&cand.content&&cand.content.parts?
+      cand.content.parts.map(function(p){return p.text||""}).join(""):"";
+  }
+  /* OpenAI 相容：OpenAI / Grok（xAI）/ Meta Llama API（自填位址） */
+  var endpoint=cfg.provider==="openai"?"https://api.openai.com/v1/chat/completions":
+    cfg.provider==="grok"?"https://api.x.ai/v1/chat/completions":
+    (function(){var b=cfg.metaBaseUrl.trim().replace(/\/+$/,"");
+      return /\/chat\/completions$/.test(b)?b:b+"/chat/completions"})();
+  var content=[{type:"text",text:aiPrompt()}].concat(draft.photos.map(function(p){
+    return{type:"image_url",image_url:{url:p.dataUrl}}}));
+  var r=await fetch(endpoint,{method:"POST",
+    headers:{"Content-Type":"application/json",
+      "Authorization":"Bearer "+cfg.keys[cfg.provider].trim()},
+    body:JSON.stringify({model:cfg.models[cfg.provider].trim()||AI_DEFAULT_MODEL[cfg.provider],
+      messages:[{role:"user",content:content}]})});
+  var j=await r.json().catch(function(){return{}});
+  if(!r.ok)throw new Error((j.error&&j.error.message)||("AI 服務回應錯誤（HTTP "+r.status+"）"));
+  return j.choices&&j.choices[0]&&j.choices[0].message?j.choices[0].message.content:"";
+}
+async function identify(auto){
+  if(draft.busy||!draft.photos.length)return;
   syncCaptureForm();
   var cfg=aiCfg();
-  if(!aiReady(cfg)){draft.error=aiProviderLabel(cfg.provider)+
-    " 尚未設定・不可用：請到「設定・同步」填自己的 Key"+
-    (cfg.provider==="meta"?"與 Llama API 位址":"")+"，或手工補錄。";render();return}
-  if(!draft.photos.length)return;
-  draft.busy=true;draft.error="";render();
+  draft.busy=true;draft.error="";draft.busyLabel="正在偵測裝置端 AI…";render();
   try{
-    var text="";
-    if(cfg.provider==="gemini"){
-      var parts=[{text:aiPrompt()}].concat(draft.photos.map(function(p){
-        return{inline_data:{mime_type:"image/jpeg",data:p.dataUrl.split(",")[1]||""}}}));
-      var model=cfg.models.gemini.trim()||AI_DEFAULT_MODEL.gemini;
-      var r2=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+
-        encodeURIComponent(model)+":generateContent",{method:"POST",
-        headers:{"Content-Type":"application/json","x-goog-api-key":cfg.keys.gemini.trim()},
-        body:JSON.stringify({contents:[{parts:parts}],
-          generationConfig:{responseMimeType:"application/json"}})});
-      var j2=await r2.json().catch(function(){return{}});
-      if(!r2.ok)throw new Error((j2.error&&j2.error.message)||("AI 服務回應錯誤（HTTP "+r2.status+"）"));
-      var cand=j2.candidates&&j2.candidates[0];
-      text=cand&&cand.content&&cand.content.parts?
-        cand.content.parts.map(function(p){return p.text||""}).join(""):"";
+    var st=await checkDeviceAi();
+    var devOk=st==="available"||st==="downloadable"||st==="downloading";
+    var text="",source="";
+    if(devOk){
+      draft.busyLabel=st==="available"?"手機裝置端 AI 正在本機判斷…":"正在下載裝置端 AI 模型並判斷…";
+      render();
+      try{
+        text=await identifyDevice();
+        source="手機裝置端 AI（window.ai／Gemini Nano，本機判斷）";
+      }catch(devErr){
+        if(auto)throw new Error("裝置端 AI 自動判斷失敗（"+(devErr&&devErr.message?devErr.message:devErr)+
+          "）。照片未自動送雲端；"+(aiReady(cfg)?"可手動按「開始識別」改用雲端 "+aiProviderLabel(cfg.provider)+"。":"可手工補錄，或設定雲端 Key 後手動識別。"));
+        if(!aiReady(cfg))throw devErr;
+        draft.busyLabel="裝置端 AI 不可用，改用雲端 "+aiProviderLabel(cfg.provider)+" 識別…";
+        render();
+        text=await identifyCloud(cfg);
+        source="雲端 "+aiProviderLabel(cfg.provider)+"（裝置端 AI 失敗後手動備援）";
+      }
+    }else if(auto){
+      /* 無裝置端 AI 時不自動把照片送雲端，避免未預期費用與外送 */
+      draft.busy=false;draft.busyLabel="";render();return;
+    }else if(aiReady(cfg)){
+      draft.busyLabel="雲端 "+aiProviderLabel(cfg.provider)+" 正在識別隱患…";
+      render();
+      text=await identifyCloud(cfg);
+      source="雲端 "+aiProviderLabel(cfg.provider)+"（此裝置無裝置端 AI）";
     }else{
-      /* OpenAI 相容：OpenAI / Grok（xAI）/ Meta Llama API（自填位址） */
-      var endpoint=cfg.provider==="openai"?"https://api.openai.com/v1/chat/completions":
-        cfg.provider==="grok"?"https://api.x.ai/v1/chat/completions":
-        (function(){var b=cfg.metaBaseUrl.trim().replace(/\/+$/,"");
-          return /\/chat\/completions$/.test(b)?b:b+"/chat/completions"})();
-      var content=[{type:"text",text:aiPrompt()}].concat(draft.photos.map(function(p){
-        return{type:"image_url",image_url:{url:p.dataUrl}}}));
-      var r=await fetch(endpoint,{method:"POST",
-        headers:{"Content-Type":"application/json",
-          "Authorization":"Bearer "+cfg.keys[cfg.provider].trim()},
-        body:JSON.stringify({model:cfg.models[cfg.provider].trim()||AI_DEFAULT_MODEL[cfg.provider],
-          messages:[{role:"user",content:content}]})});
-      var j=await r.json().catch(function(){return{}});
-      if(!r.ok)throw new Error((j.error&&j.error.message)||("AI 服務回應錯誤（HTTP "+r.status+"）"));
-      text=j.choices&&j.choices[0]&&j.choices[0].message?j.choices[0].message.content:"";
+      throw new Error("此裝置無裝置端 AI，雲端 "+aiProviderLabel(cfg.provider)+
+        " 尚未設定・不可用：請到「設定・同步」填自己的 Key"+
+        (cfg.provider==="meta"?"與 Llama API 位址":"")+"，或手工補錄。");
     }
     var out=parseAiJson(text);
-    draft.summary=out.summary;
+    draft.summary=out.summary;draft.aiSource=source;
     draft.items=out.hazards.concat(draft.items.filter(function(i){return i.source==="manual"}));
     if(!out.hazards.length)toast("AI 未發現明顯隱患，可手工補錄");
   }catch(e){
-    draft.error="識別失敗："+(e&&e.message?e.message:e)+"。請確認 Key、模型名稱與網路，或改手工補錄。";
-  }finally{draft.busy=false;render()}
+    draft.error="識別失敗："+(e&&e.message?e.message:e)+"。請確認裝置端 AI／Key、模型名稱與網路，或改手工補錄。";
+  }finally{draft.busy=false;draft.busyLabel="";render()}
 }
 function saveDraft(){
   syncCaptureForm();
@@ -873,8 +998,8 @@ function saveDraft(){
   }
   var n=items.length;
   draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
-    assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,error:"",msg:""};
-  toast("已保存 "+n+" 條隱患，並通知維修（站內通知）");
+    assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,busyLabel:"",error:"",msg:"",aiSource:""};
+  toast("已保存 "+n+" 條隱患，並通知維修（站內通知）；即時同步自動上傳中");
   go("ledger");
 }
 /* ================= 台賬 ================= */
@@ -885,7 +1010,7 @@ function ledgerHtml(){
     var g=groups[groups.length-1];
     if(!g||g.label!==label){g={label:label,rows:[]};groups.push(g)}g.rows.push(h)});
   var h='<h2 class="sec">隱患台賬</h2><p class="sub">通報 → 維修 → 主管；點任一條查看照片、指派人員或更新流程。'+
-    '跨裝置查看請先在「設定・同步」設定 Supabase，或匯出 JSON 帶到另一台裝置匯入。</p>';
+    '即時同步：開啟自動下載、變更自動上傳、每 10 秒自動更新，其他裝置開啟同一頁即可看到最新台賬。</p>';
   h+='<div class="panel">'+filterBarHtml()+'</div>';
   h+='<p class="hint" role="status">共 '+rows.length+' 條'+(F.overdueOnly?"（只看逾期）":"")+'</p>';
   if(!rows.length)
@@ -1156,7 +1281,7 @@ function rosterHtml(){
   if(!adminLoggedIn())return adminGateHtml();
   var rows=rosterRows(),f=roster.form;
   var accountCount=S.personnel.filter(function(p){return p.username}).length;
-  var h='<h2 class="sec">人員名冊</h2><p class="sub">建立各科室人員與職稱（主任、護理長…），並標記可擔任通報、維修、主管或管理員；拍照記錄與隱患詳情即可直接指派。名冊只存本機。</p>';
+  var h='<h2 class="sec">人員名冊</h2><p class="sub">建立各科室人員與職稱（主任、護理長…），並標記可擔任通報、維修、主管或管理員；拍照記錄與隱患詳情即可直接指派。名冊隨即時同步上傳雲端台賬。</p>';
   h+='<div class="btnrow" style="margin:0 0 14px"><button type="button" class="btn primary" id="r-new">＋ 新增人員</button>'+
      '<span class="hint" role="status">共 '+rows.length+' 人・管理員已登入</span>'+
      '<button type="button" class="btn" id="admin-logout2">管理員登出</button></div>';
@@ -1310,7 +1435,7 @@ function notificationsHtml(){
   else if(notifFilter==="mine")rows=rows.filter(function(n){return notificationForMe(n,me)});
   else if(notifFilter!=="all")rows=rows.filter(function(n){return n.role===notifFilter});
   var h='<h2 class="sec">通知中心</h2><p class="sub">新通報通知維修、維修完成通知主管、主管結案通知通報人。'+
-    '此為站內通知，LINE／簡訊／Email 外部推播尚未串接；不同裝置需先用 JSON 或 Supabase 同步才看得到同一份通知。</p>';
+    '此為站內通知，LINE／簡訊／Email 外部推播尚未串接；通知隨即時同步自動更新，其他裝置開啟同一頁即可收到。</p>';
   h+='<div class="panel"><div class="grid g2"><label class="f"><span>我是誰（本機記住，用於「我的」篩選）</span>'+
     '<select id="n-me" aria-label="我是誰"><option value="">尚未選擇</option>'+
     S.personnel.filter(function(p){return p.active}).map(function(p){
@@ -1401,7 +1526,7 @@ function exportExcel(rows){
 var printMode=false;
 function desktopHtml(){
   var st=stats(),rows=filteredHazards();
-  var h='<h2 class="sec">電腦端台賬下載</h2><p class="sub">表格篩選後匯出 CSV／Excel 或列印；匯出範圍即目前篩選結果。資料在本機，換電腦請用 JSON 備份或 Supabase 同步帶過來。</p>';
+  var h='<h2 class="sec">電腦端台賬下載</h2><p class="sub">表格篩選後匯出 CSV／Excel 或列印；匯出範圍即目前篩選結果。資料即時同步，換電腦開啟同一頁即自動下載最新台賬。</p>';
   h+='<div class="grid stats no-print">'+
     [["台賬總數",st.total,""],["通報待派修",st.reported,""],["維修中",st.repairing,""],
      ["待主管",st.awaiting,""],["主管結案",st.closed,""],["高風險未完成",st.highOpen,"alert"],
@@ -1525,8 +1650,8 @@ function settingsHtml(){
     return '<label class="f" style="margin-top:10px"><span>'+label+'</span>'+
       '<input type="text" id="'+id+'" placeholder="'+placeholder+'" autocomplete="off" spellcheck="false" value="'+esc(value)+'"></label>';
   }
-  h+='<section class="panel"><h3>A. AI 識別（自備 Key）</h3>'+
-    '<p class="hint">本公版不包任何 Key。四家服務商的 Key 都只存在這台裝置的瀏覽器，識別時由瀏覽器直接送給服務商，費用／額度計入你自己的帳戶；無 Key 的服務商標示「未設定・不可用」，不會假裝識別。沒有 Key 時，「拍照識別」頁可全程手工記錄。</p>'+
+  h+='<section class="panel"><h3>A. AI 識別（裝置端優先，雲端自備 Key 備援）</h3>'+
+    '<p class="hint" data-ai-source>'+esc(aiSourceStatusText(cfg))+'</p>'+'<p class="hint">自動模式優先偵測手機裝置端 AI（window.ai／Gemini Nano）：支援時照片加入後自動在本機判斷、不需 Key、照片不離開裝置；裝置端自動判斷失敗時不會自動把照片送雲端，需手動按識別才備援。無裝置端 AI 時才用下方自備雲端 Key。本公版不包任何 Key，四家服務商的 Key 都只存在這台裝置的瀏覽器，識別時由瀏覽器直接送給服務商，費用／額度計入你自己的帳戶；無 Key 的服務商標示「未設定・不可用」，不會假裝識別。兩者皆無時，「拍照識別」頁可全程手工記錄。</p>'+
     '<div class="grid" style="grid-template-columns:repeat(2,1fr);margin-top:10px" role="radiogroup" aria-label="選擇 AI 識別服務">'+
     AI_PROVIDERS.map(function(x){
       var st=aiStatusText(cfg,x[0]),sel=cfg.provider===x[0];
@@ -1536,7 +1661,7 @@ function settingsHtml(){
         x[1]+'<span style="display:block;font-size:12px;font-weight:800;color:'+
         (st.indexOf("不可用")>=0?"var(--high)":(sel?"var(--accent)":"var(--low)"))+'">'+st+'</span></button>';
     }).join("")+'</div>'+
-    '<p class="hint" style="margin-top:8px">目前使用：<b>'+aiProviderLabel(cfg.provider)+'</b>（'+
+    '<p class="hint" style="margin-top:8px">雲端備援目前使用：<b>'+aiProviderLabel(cfg.provider)+'</b>（'+
       aiStatusText(cfg,cfg.provider)+'）。點上方切換服務商，下方填各家自己的 Key。</p>'+
     '<h3 style="margin-top:18px">Google Gemini（有免費額度）</h3>'+
     '<p class="hint">到 aistudio.google.com 以 Google 帳號登入 → Get API key → 建立後貼到下方。</p>'+
@@ -1574,10 +1699,10 @@ function settingsHtml(){
   if(setMsg.json)h+='<p class="msg '+setMsg.jsonKind+' on" role="status">'+esc(setMsg.json)+'</p>';
   h+='</section>';
   /* C. Supabase */
-  h+='<section class="panel"><h3>C. Supabase 雲端同步（內建預設，可更換）</h3>'+
-    '<p class="hint">已內建公開預設專案，開啟即可連線測試／上傳／下載（表 '+SB_TABLE+'、單列 id = main）。'+
+  h+='<section class="panel"><h3>C. Supabase 即時同步（內建預設，可更換）</h3>'+
+    '<p class="hint" data-sync-status>即時同步啟動中…</p>'+'<p class="hint">已內建公開預設專案，<b>即時同步已開啟</b>：開啟自動下載、台賬／名冊／通知變更後自動上傳（短暫合併連續變更）、每 10 秒輪詢自動更新，回到前景或恢復連線立即更新；衝突以最新時間為準，不需手動上傳／下載（表 '+SB_TABLE+'、單列 id = main）。下方手動按鈕僅供強制立即同步或強制覆蓋。'+
     '<b>警示：預設專案為公開共用，任何人開啟本頁都能讀寫雲端同一列資料，勿上傳含個資的名冊與台賬；正式使用請改填自己醫院的專案。</b>'+
-    '改填自有 Project URL 與 anon public key 按「儲存設定」即覆蓋預設（只存本機）；「清除設定」刪除自訂設定並<b>回復公開預設</b>，不是空白／本機模式。'+
+    '改填自有 Project URL 與 anon public key 按「儲存設定」即覆蓋預設（只存本機）並立即與新專案同步（以最新時間為準）；「清除設定」刪除自訂設定並<b>回復公開預設</b>並立即同步，不是空白／本機模式。'+
     '目前使用：<b>'+(sbIsDefault(sb)?"公開預設專案":"自訂專案")+'</b>。'+
     '注意：anon key 持有者可讀寫這份台賬，請只分享給信任的人；<b>絕對不要填 service_role／secret key</b>，本頁會擋下。</p>'+
     '<label class="f" style="margin-top:10px"><span>Project URL</span>'+
@@ -1588,20 +1713,21 @@ function settingsHtml(){
     '<div class="btnrow"><button type="button" class="btn primary" id="sb-save">儲存設定</button>'+
     '<button type="button" class="btn" id="sb-test">連線測試</button>'+
     '<button type="button" class="btn danger" id="sb-clear">清除設定</button></div>'+
-    '<div class="btnrow"><button type="button" class="btn ink" id="sb-upload">上傳至雲端</button>'+
-    '<button type="button" class="btn" id="sb-download">從雲端下載</button></div>';
+    '<div class="btnrow"><button type="button" class="btn ink" id="sb-sync-now">立即同步</button>'+
+    '<button type="button" class="btn" id="sb-upload">強制上傳覆蓋雲端</button>'+
+    '<button type="button" class="btn" id="sb-download">強制下載覆蓋本機</button></div>';
   if(setMsg.sb)h+='<p class="msg '+setMsg.sbKind+' on" role="status">'+esc(setMsg.sb)+'</p>';
   h+='<h3 style="margin-top:20px">改用自有專案（約 5 分鐘；預設專案免設定）</h3><ol class="steps">'+
     '<li>到 <b>supabase.com</b> 註冊並建立一個專案（免費方案即可），專案密碼由管理者保管——<b>不要填進本頁</b>。</li>'+
     '<li>左側選單 <b>SQL Editor</b> → New query，貼上下方 SQL 後按 <b>Run</b>，建立資料表 '+SB_TABLE+' 與存取政策。</li>'+
     '<li>左側選單 <b>Project Settings → API</b>，複製 <b>Project URL</b> 與 <b>anon public</b> key。</li>'+
-    '<li>回到本頁上方填入兩項 → <b>儲存設定</b> → <b>連線測試</b> → <b>上傳至雲端</b>，建立雲端第一份資料。</li>'+
-    '<li>其他裝置開啟本頁，填入同一組 URL 與 anon key，儲存後按<b>從雲端下載</b>即可。</li></ol>'+
+    '<li>回到本頁上方填入兩項 → <b>儲存設定</b>，即時同步會自動與該專案同步（本機較新自動上傳、雲端較新自動下載）。</li>'+
+    '<li>其他裝置開啟本頁（預設專案免填；自有專案填同一組 URL 與 anon key 並儲存），開啟即自動下載最新資料，之後變更自動同步。</li></ol>'+
     '<pre class="sql" id="sb-sql">'+esc(SB_SQL)+'</pre>'+
     '<div class="btnrow"><button type="button" class="btn" id="sb-sql-copy">複製建表 SQL</button></div></section>';
   /* D. 危險區 */
   h+='<section class="panel"><h3>D. 清除本機資料</h3>'+
-    '<p class="hint">刪除這台裝置瀏覽器裡的台賬、名冊與照片（AI Key 與 Supabase 設定另行清除）。清除前請先匯出 JSON 備份。</p>'+
+    '<p class="hint">刪除台賬、名冊與照片；因即時同步開啟，清空結果會自動上傳，其他裝置也會同步清空（AI Key 與 Supabase 設定另行清除）。清除前請先匯出 JSON 備份。</p>'+
     '<div class="btnrow"><button type="button" class="btn danger" id="wipe">清除本機全部資料</button></div></section>';
   return h;
 }
@@ -1611,13 +1737,17 @@ function buildPackage(){
     nextId:S.nextId,nextPersonId:S.nextPersonId,nextNotificationId:S.nextNotificationId,
     updatedAt:S.updatedAt};
 }
-function applyPackage(d){
+function applyPackage(d,opts){
   S=Object.assign(blankState(),{hazards:d.hazards||[],personnel:d.personnel||[],
     photos:d.photos||{},notifications:d.notifications||[],nextId:d.nextId||1,
     nextPersonId:d.nextPersonId||1,nextNotificationId:d.nextNotificationId||1,
     updatedAt:d.updatedAt||null});
   normalizeState(); /* 校正流水號、舊資料遷移、唯一管理員 */
-  saveState();renderNav();
+  if(opts&&opts.fromSync){
+    /* 下載套用不 bump 時間、不回傳上傳，避免兩台裝置互相覆寫 */
+    saveState({fromSync:true,preserveUpdatedAt:true});
+  }else saveState(); /* JSON 匯入等本機變更：自動上傳同步 */
+  renderNav();
 }
 function validPackage(d){
   return d&&typeof d==="object"&&Array.isArray(d.hazards)&&Array.isArray(d.personnel)&&
@@ -1673,6 +1803,97 @@ function sbNetError(e){
   return e&&e.name==="AbortError"?"連線逾時，請確認網路後再試。":
     "無法連上 Supabase，請確認 Project URL 正確、裝置已連網。"+(e&&e.message?"（"+e.message+"）":"");
 }
+/* ================= 即時同步引擎 =================
+   開啟自動下載、變更 debounce 自動上傳、每 10 秒輪詢、回前景／恢復連線
+   立即更新；衝突以資料 updatedAt 最新者為準。預設專案可更換（sbCfg）。 */
+var syncState={status:"idle",lastSyncAt:null,lastError:"",inFlight:false,pending:false,started:false};
+function syncStatusText(){
+  var when=syncState.lastSyncAt?"・最後同步 "+fmtDT(syncState.lastSyncAt):"";
+  if(syncState.status==="syncing")return "即時同步中…（開啟自動下載・變更自動上傳・每 10 秒更新）"+when;
+  if(syncState.status==="ok")return "即時同步已開啟・已同步"+when+"（每 10 秒自動更新）";
+  if(syncState.status==="offline")return "目前離線，變更先存本機，恢復連線後自動同步"+when;
+  if(syncState.status==="error")return "即時同步暫時失敗，將自動重試"+when+(syncState.lastError?"・"+syncState.lastError:"");
+  return "即時同步啟動中…";
+}
+function updateSyncUi(){
+  var el=$("sync-status");if(el)el.textContent=syncStatusText();
+  document.querySelectorAll("[data-sync-status]").forEach(function(x){
+    x.textContent=syncStatusText()});
+}
+function scheduleSyncUpload(){
+  updateSyncUi();
+  clearTimeout(syncUploadTimer);
+  syncUploadTimer=setTimeout(function(){syncNow("change")},800);
+}
+function hasLocalData(){
+  return !!(S.hazards.length||S.personnel.length||S.notifications.length||
+    Object.keys(S.photos).length);
+}
+function preserveUiBeforeSyncRender(){
+  if(view==="capture")syncCaptureForm();
+  if(view==="roster"&&roster.form)syncPersonForm();
+}
+async function syncNow(reason){
+  if(syncState.inFlight){syncState.pending=true;return}
+  if(typeof navigator!=="undefined"&&navigator.onLine===false){
+    syncState.status="offline";updateSyncUi();return}
+  var cfg=sbCfg();
+  cfg={url:String(cfg.url||"").replace(/\s+/g,"").replace(/\/+$/,""),
+       key:String(cfg.key||"").replace(/\s+/g,"")};
+  if(!cfg.url||!cfg.key||keyRole(cfg.key)==="service_role"){
+    syncState.status="error";syncState.lastError="同步設定不完整";updateSyncUi();return}
+  syncState.inFlight=true;syncState.status="syncing";updateSyncUi();
+  try{
+    var res=await sbRequest(cfg,"/rest/v1/"+SB_TABLE+"?id=eq.main&select=data,updated_at","GET");
+    if(!res.ok)throw new Error(sbHttpError(res));
+    var row=Array.isArray(res.body)?res.body[0]:null;
+    var cloudValid=!!(row&&validPackage(row.data));
+    var cloudTime=cloudValid?Date.parse(row.data.updatedAt||row.updated_at||"")||0:0;
+    var localTime=Date.parse(S.updatedAt||"")||0;
+    if(cloudValid&&cloudTime>localTime){
+      preserveUiBeforeSyncRender();
+      applyPackage(row.data,{fromSync:true});
+      syncDirty=false;
+      if(view!=="settings")render();
+      if(detailId!=null&&!detailEditing){
+        if(findHazard(detailId))renderDetail();
+        else{$("modal").classList.remove("on");detailId=null}
+      }
+    }else if(localTime>cloudTime||syncDirty||(!cloudValid&&hasLocalData())){
+      var uploadedAt=S.updatedAt,nowIso=new Date().toISOString();
+      var up=await sbRequest(cfg,"/rest/v1/"+SB_TABLE+"?on_conflict=id","POST",
+        {id:"main",data:buildPackage(),updated_at:nowIso},
+        "resolution=merge-duplicates,return=representation");
+      if(!up.ok)throw new Error(sbHttpError(up));
+      if(S.updatedAt===uploadedAt)syncDirty=false;
+    }else syncDirty=false;
+    syncState.status="ok";syncState.lastError="";
+    syncState.lastSyncAt=new Date().toISOString();
+  }catch(e){
+    syncState.status=(typeof navigator!=="undefined"&&navigator.onLine===false)?"offline":"error";
+    syncState.lastError=e&&e.message?e.message:String(e);
+    if(syncState.lastError.indexOf("無法連上")<0&&syncState.lastError.indexOf("逾時")<0&&
+       syncState.lastError.indexOf("HTTP")<0)
+      syncState.lastError=sbNetError(e);
+  }finally{
+    syncState.inFlight=false;updateSyncUi();
+    if(syncState.pending){syncState.pending=false;setTimeout(function(){syncNow("pending")},200)}
+    else if(syncDirty&&syncState.status==="ok")scheduleSyncUpload();
+  }
+}
+function startRealtimeSync(){
+  if(syncState.started)return;
+  syncState.started=true;
+  syncNow("open");
+  setInterval(function(){
+    if(!document.hidden)syncNow("poll");
+  },10000);
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden)syncNow("foreground")});
+  window.addEventListener("online",function(){syncNow("online")});
+  window.addEventListener("offline",function(){
+    syncState.status="offline";updateSyncUi()});
+}
 function bindSettings(){
   function toggle(id,btnId){var b=$(btnId);if(!b)return;
     b.addEventListener("click",function(){var el=$(id);
@@ -1708,7 +1929,7 @@ function bindSettings(){
     setMsg.aiKind=aiReady(cfg)?"ok":"warn";render()});
   $("ai-clear").addEventListener("click",function(){
     localStorage.removeItem(LS_AI);
-    setMsg.ai="已清除本機全部 AI Key，回到手工記錄模式。";setMsg.aiKind="warn";render()});
+    setMsg.ai="已清除本機全部雲端 AI Key；裝置端 AI 支援時仍可本機判斷，否則回到手工記錄模式。";setMsg.aiKind="warn";render()});
   $("json-export").addEventListener("click",function(){
     downloadBlob(new Blob([JSON.stringify(buildPackage(),null,2)],{type:"application/json"}),
       "慧眼識患備份-"+todayStr()+".json");
@@ -1719,7 +1940,7 @@ function bindSettings(){
     if(adminCred()&&!adminLoggedIn()){setMsg.json="匯入覆蓋需管理員登入：請先到「人員名冊」登入。";setMsg.jsonKind="err";render();return}
     applyPackage(pendingImport.data);
     setMsg.json="匯入完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+
-      " 人，已覆蓋本機資料。"+(sbCfg().url?"雲端尚未更新，如需同步請按「上傳至雲端」。":"");
+      " 人，已覆蓋本機資料，即時同步將自動上傳。";
     setMsg.jsonKind="ok";pendingImport=null;render()});
   var ino=$("json-import-no");
   if(ino)ino.addEventListener("click",function(){
@@ -1728,13 +1949,16 @@ function bindSettings(){
     var v=validateSb();
     if(v.error){setMsg.sb="無法儲存："+v.error;setMsg.sbKind="err";render();return}
     localStorage.setItem(LS_SB,JSON.stringify(v.settings));
-    setMsg.sb=sbIsDefault(v.settings)?"已儲存（與公開預設相同）。請按「連線測試」確認。":"自訂 Supabase 設定已存於本機，已覆蓋公開預設。請按「連線測試」確認。";setMsg.sbKind="ok";render()});
+    setMsg.sb=sbIsDefault(v.settings)?"已儲存（與公開預設相同），即時同步中。":"自訂 Supabase 設定已存於本機，已覆蓋公開預設，即時同步中（以最新時間為準）。";setMsg.sbKind="ok";render();syncNow("settings")});
   $("sb-clear").addEventListener("click",function(){
     localStorage.removeItem(LS_SB);
-    setMsg.sb="已清除自訂設定，回復公開預設專案（不是空白／本機模式；雲端資料不受影響）。";setMsg.sbKind="warn";render()});
+    setMsg.sb="已清除自訂設定，回復公開預設專案並即時同步（不是空白／本機模式；以最新時間為準）。";setMsg.sbKind="warn";render();syncNow("settings")});
   $("sb-sql-copy").addEventListener("click",async function(){
     try{await navigator.clipboard.writeText(SB_SQL);toast("建表 SQL 已複製")}
     catch(e){toast("複製失敗，請手動選取上方 SQL")}});
+  var sbNow=$("sb-sync-now");
+  if(sbNow)sbNow.addEventListener("click",function(){
+    setMsg.sb="立即同步中…";setMsg.sbKind="warn";render();syncNow("manual")});
   $("sb-test").addEventListener("click",async function(){
     if(sbBusy)return;
     var v=validateSb();
@@ -1746,7 +1970,7 @@ function bindSettings(){
       else{
         var row=Array.isArray(res.body)?res.body[0]:null;
         setMsg.sb="連線成功。"+(row?"雲端已有資料，最後更新 "+fmtDT(row.updated_at)+"。":
-          "雲端尚無資料，按「上傳至雲端」建立第一份。");
+          "雲端尚無資料，即時同步會自動上傳建立第一份。");
         setMsg.sbKind="ok";
       }
     }catch(e){setMsg.sb="連線失敗："+sbNetError(e);setMsg.sbKind="err"}
@@ -1766,7 +1990,8 @@ function bindSettings(){
       if(!res.ok){setMsg.sb="上傳失敗："+sbHttpError(res);setMsg.sbKind="err"}
       else{
         localStorage.setItem(LS_SB,JSON.stringify(v.settings));
-        setMsg.sb="上傳成功：雲端最後更新 "+fmtDT(nowIso)+"。其他裝置下載即可取得這份資料。";
+        syncDirty=false;syncState.status="ok";syncState.lastSyncAt=nowIso;updateSyncUi();
+        setMsg.sb="強制上傳成功：雲端最後更新 "+fmtDT(nowIso)+"。其他裝置將自動下載最新資料。";
         setMsg.sbKind="ok";
       }
     }catch(e){setMsg.sb="上傳失敗："+sbNetError(e);setMsg.sbKind="err"}
@@ -1782,15 +2007,17 @@ function bindSettings(){
       else{
         var row=Array.isArray(res.body)?res.body[0]:null;
         if(!row||!validPackage(row.data)){
-          setMsg.sb="雲端尚無可用資料：請先在有資料的裝置按「上傳至雲端」。";setMsg.sbKind="warn";
+          setMsg.sb="雲端尚無可用資料：有資料的裝置開啟本頁即會自動上傳。";setMsg.sbKind="warn";
         }else if(adminCred()&&!adminLoggedIn()){
           setMsg.sb="下載覆蓋需管理員登入：請先到「人員名冊」登入。";setMsg.sbKind="err";
         }else if(confirm("雲端資料：隱患 "+row.data.hazards.length+" 條、名冊 "+
             row.data.personnel.length+" 人（更新於 "+fmtDT(row.updated_at)+
             "），將覆蓋本機現有資料。確定下載？")){
-          applyPackage(row.data);
+          applyPackage(row.data,{fromSync:true});
           localStorage.setItem(LS_SB,JSON.stringify(v.settings));
-          setMsg.sb="下載完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+" 人。";
+          syncDirty=false;syncState.status="ok";
+          syncState.lastSyncAt=new Date().toISOString();updateSyncUi();
+          setMsg.sb="強制下載完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+" 人。";
           setMsg.sbKind="ok";
         }else{setMsg.sb="已取消下載，本機資料未更動。";setMsg.sbKind="warn"}
       }
@@ -1798,11 +2025,11 @@ function bindSettings(){
     sbBusy=false;render()});
   $("wipe").addEventListener("click",function(){
     if(adminCred()&&!adminLoggedIn()){toast("清除本機資料需管理員登入");go("roster");return}
-    if(!confirm("確定清除本機全部台賬、名冊與照片？此動作無法復原（AI Key 與 Supabase 設定保留）。"))return;
-    S=blankState();localStorage.removeItem(LS_DATA);renderNav();
+    if(!confirm("確定清除全部台賬、名冊與照片？即時同步會自動把清空結果上傳，其他裝置也會同步清空，此動作無法復原（AI Key 與 Supabase 設定保留）。"))return;
+    S=blankState();saveState();renderNav();
     draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
-      assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,error:"",msg:""};
-    setMsg.json="已清除本機全部資料。";setMsg.jsonKind="warn";toast("已清除本機資料");render()});
+      assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,busyLabel:"",error:"",msg:"",aiSource:""};
+    setMsg.json="已清除全部資料，即時同步自動上傳清空結果。";setMsg.jsonKind="warn";toast("已清除本機資料");render()});
 }
 /* ================= 全域事件與啟動 ================= */
 $("photo-input").addEventListener("change",async function(){
@@ -1816,6 +2043,12 @@ $("photo-input").addEventListener("change",async function(){
     catch(e){draft.error=e.message}
   }
   render();
+  if(draft.photos.length){
+    checkDeviceAi().then(function(st){
+      if(st==="available"||st==="downloadable"||st==="downloading")identify(true);
+      else updateAiSourceUi();
+    });
+  }
 });
 $("json-input").addEventListener("change",async function(){
   var file=this.files&&this.files[0];this.value="";
@@ -1836,7 +2069,14 @@ document.addEventListener("keydown",function(e){
 loadState();
 renderNav();
 render();
-if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js?v=1.2.2',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
+startRealtimeSync();
+checkDeviceAi();
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  var hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(hadController&&!sessionStorage.getItem('huiyan-sw-reloaded')){
+      sessionStorage.setItem('huiyan-sw-reloaded','1');location.reload()}});
+  navigator.serviceWorker.register('sw.js?v=1.3.0',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
 </script>
 </body>
 </html>

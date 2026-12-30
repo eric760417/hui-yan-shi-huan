@@ -274,7 +274,7 @@ footer a{color:inherit}
       </div>
     </div>
     <div class="hero-meta">
-      <span class="form-no">HAZARD LEDGER · 公版 v1.3.2</span>
+      <span class="form-no">HAZARD LEDGER · 公版 v1.4.0</span>
       <button type="button" class="hero-settings no-print" id="hero-settings">設定・同步</button>
     </div>
     <div class="stripe" aria-hidden="true"></div>
@@ -286,7 +286,7 @@ footer a{color:inherit}
 <main class="wrap" id="main"></main>
 <div class="wrap">
   <footer>
-    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），已內建公開預設 Supabase 同步專案（即時同步：開啟自動下載、變更自動上傳、每 10 秒自動更新，衝突以最新時間為準；此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬，正式使用請在「設定・同步」改填自有專案）；也可用 JSON 匯出備份。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 優先使用手機裝置端判斷（window.ai／Gemini Nano，支援時照片加入後自動在本機識別），裝置不支援時改用使用者自備的免費 Key（只存本機、不含在任何匯出檔），兩者皆無時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知只在本系統內顯示，LINE／簡訊／Email 外部推播未串接。</p>
+    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），已內建公開預設 Supabase 同步專案（即時同步：開啟自動下載、變更自動上傳、每 10 秒自動更新，衝突以最新時間為準；此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬，正式使用請在「設定・同步」改填自有 Supabase／Firebase／Appwrite 專案）；也可用 JSON 匯出備份。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 優先使用手機裝置端判斷（window.ai／Gemini Nano，支援時照片加入後自動在本機識別），裝置不支援時改用使用者自備的免費 Key（只存本機、不含在任何匯出檔），兩者皆無時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知可另接 ntfy／Webhook／Telegram 即時推播與裝置提醒（在「設定・同步」D 區設定，只存本機）；LINE／簡訊／Email 未串接。</p>
     <p>科室單位清單（52 個）為範例編制，其他單位請依貴單位編制以自填方式使用。</p>
     <p>設計方法：unslop by <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">Damir Sokolovsky</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授權致謝。</p>
   </footer>
@@ -330,6 +330,9 @@ var LS_SB="hui-yan-shi-huan-gong-ban:supabase";
 var LS_ADMIN="hui-yan-shi-huan-gong-ban:admin-credential";
 var LS_ADMIN_SESSION="hui-yan-shi-huan-gong-ban:admin-session";
 var LS_ME="hui-yan-shi-huan-gong-ban:my-identity";
+var LS_SYNC="hui-yan-shi-huan-gong-ban:sync-provider";
+var LS_PUSH="hui-yan-shi-huan-gong-ban:push";
+var LS_REMIND="hui-yan-shi-huan-gong-ban:overdue-reminded";
 var VIEWS=[["home","首頁"],["capture","拍照識別"],["ledger","隱患台賬"],["roster","人員名冊"],["notifications","通知中心"],["desktop","電腦下載"],["settings","設定・同步"]];
 var SHORT_VIEWS={home:"首頁",capture:"拍照",ledger:"台賬",roster:"名冊",notifications:"通知",desktop:"下載",settings:"設定"};
 var BOTTOM_VIEWS=["home","capture","ledger","notifications","roster","desktop"];
@@ -488,6 +491,156 @@ function sbCfg(){
 }
 function sbIsDefault(cfg){cfg=cfg||sbCfg();return cfg.url===SB_DEFAULT.url&&cfg.key===SB_DEFAULT.key}
 
+/* ================= 多雲即時同步設定（Supabase／Firebase／Appwrite） =================
+   預設仍為內建公開 Supabase 專案；改選 Firebase／Appwrite 或自訂 Supabase 後，
+   設定只存本機、不進 JSON 備份與雲端資料。清除設定回復 Supabase 公開預設。 */
+var SYNC_PROVIDERS=[["supabase","Supabase"],["firebase","Firebase"],["appwrite","Appwrite"]];
+function syncProviderLabel(p){var f=SYNC_PROVIDERS.find(function(x){return x[0]===p});return f?f[1]:"Supabase"}
+function syncCfg(){
+  var cfg={provider:"supabase",
+    firebase:{projectId:"",apiKey:""},
+    appwrite:{endpoint:"https://cloud.appwrite.io/v1",projectId:"",databaseId:"",collectionId:"",apiKey:""}};
+  try{var d=JSON.parse(localStorage.getItem(LS_SYNC)||"null");
+    if(d&&typeof d==="object"){
+      if(["supabase","firebase","appwrite"].indexOf(d.provider)>=0)cfg.provider=d.provider;
+      if(d.firebase&&typeof d.firebase==="object")Object.assign(cfg.firebase,d.firebase);
+      if(d.appwrite&&typeof d.appwrite==="object")Object.assign(cfg.appwrite,d.appwrite);
+    }}catch(e){}
+  cfg.supabase=sbCfg();
+  return cfg;
+}
+function saveSyncCfg(cfg){
+  localStorage.setItem(LS_SYNC,JSON.stringify({provider:cfg.provider,
+    firebase:cfg.firebase,appwrite:cfg.appwrite}));
+}
+/* ================= 推播與裝置提醒設定（只存本機） =================
+   ntfy／Webhook／Telegram 任填一種即可、三種可同時；新通報、派修、維修完成、
+   主管結案等站內通知產生時即時推播。裝置提醒用瀏覽器 Notification：
+   同步收到給我的新通知與逾期未結案時提醒（需使用者授權）。 */
+function pushCfg(){
+  var cfg={ntfyServer:"https://ntfy.sh",ntfyTopic:"",ntfyToken:"",
+    webhookUrl:"",webhookSecret:"",telegramBotToken:"",telegramChatId:"",
+    deviceNotify:false,overdueNotify:true};
+  try{var d=JSON.parse(localStorage.getItem(LS_PUSH)||"null");
+    if(d&&typeof d==="object")Object.assign(cfg,d);}catch(e){}
+  return cfg;
+}
+function pushChannels(cfg){cfg=cfg||pushCfg();var ch=[];
+  if(String(cfg.ntfyTopic||"").trim())ch.push("ntfy");
+  if(String(cfg.webhookUrl||"").trim())ch.push("Webhook");
+  if(String(cfg.telegramBotToken||"").trim()&&String(cfg.telegramChatId||"").trim())ch.push("Telegram");
+  return ch;}
+async function pushFetch(url,init){
+  var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort()},10000);
+  try{return await fetch(url,Object.assign({},init,{signal:ctrl.signal,mode:"cors",cache:"no-store",credentials:"omit"}))}
+  finally{clearTimeout(timer)}
+}
+async function sendPushAll(title,message,meta){
+  var cfg=pushCfg(),jobs=[];
+  meta=meta||{};
+  if(String(cfg.ntfyTopic||"").trim()){
+    var server=String(cfg.ntfyServer||"https://ntfy.sh").trim().replace(/\/+$/,"");
+    var nh={"Content-Type":"application/json"};
+    if(String(cfg.ntfyToken||"").trim())nh["Authorization"]="Bearer "+String(cfg.ntfyToken).trim();
+    jobs.push({label:"ntfy",run:function(){return pushFetch(server+"/",{method:"POST",headers:nh,
+      body:JSON.stringify({topic:String(cfg.ntfyTopic).trim(),title:"慧眼識患・"+title,
+        message:message,priority:meta.priority||3,tags:[meta.tag||"warning"]})})}});
+  }
+  if(String(cfg.webhookUrl||"").trim()){
+    var wh={"Content-Type":"application/json"};
+    if(String(cfg.webhookSecret||"").trim())wh["Authorization"]="Bearer "+String(cfg.webhookSecret).trim();
+    var text="【慧眼識患・"+title+"】"+message;
+    jobs.push({label:"Webhook",run:function(){return pushFetch(String(cfg.webhookUrl).trim(),
+      {method:"POST",headers:wh,body:JSON.stringify({app:"慧眼識患",event:meta.event||"notification",
+        title:title,body:message,recipientRole:meta.role||"",recipientName:meta.recipientName||"",
+        hazardId:meta.hazardId||null,text:text,content:text,
+        createdAt:new Date().toISOString()})})}});
+  }
+  if(String(cfg.telegramBotToken||"").trim()&&String(cfg.telegramChatId||"").trim()){
+    jobs.push({label:"Telegram",run:function(){return pushFetch(
+      "https://api.telegram.org/bot"+String(cfg.telegramBotToken).trim()+"/sendMessage",
+      {method:"POST",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({chat_id:String(cfg.telegramChatId).trim(),
+         text:"【慧眼識患・"+title+"】\n"+message})})}});
+  }
+  if(!jobs.length)return[];
+  var settled=await Promise.allSettled(jobs.map(function(j){return j.run()}));
+  return settled.map(function(r,i){
+    if(r.status==="fulfilled"&&r.value.ok)return jobs[i].label+" 推播成功";
+    if(r.status==="fulfilled")return jobs[i].label+" 推播失敗（HTTP "+r.value.status+"）";
+    return jobs[i].label+" 推播失敗（"+(r.reason&&r.reason.name==="AbortError"?"連線逾時":
+      (r.reason&&r.reason.message?r.reason.message:"連線錯誤"))+"）";});
+}
+/* 本機新產生的站內通知 → 外部推播（合併 1.5 秒內的連續通知，逐則送出上限 5 則）。
+   儲存失敗回滾的通知已不在台賬中，送出前再核對，避免推播不存在的案件。 */
+var pendingPush=[],pendingPushTimer=null;
+function queueExternalPush(n){
+  if(!pushChannels().length)return;
+  pendingPush.push(n);
+  clearTimeout(pendingPushTimer);
+  pendingPushTimer=setTimeout(flushExternalPush,1500);
+}
+async function flushExternalPush(){
+  var list=pendingPush.splice(0,pendingPush.length)
+    .filter(function(n){return S.notifications.indexOf(n)>=0});
+  if(!list.length)return;
+  var send=list.slice(0,5);
+  for(var i=0;i<send.length;i++){
+    var n=send[i];
+    var who=n.recipientName?("（"+roleLabel(n.role)+"："+n.recipientName+"）"):("（"+roleLabel(n.role)+"）");
+    await sendPushAll(n.title,n.message+who,{hazardId:n.hazardId,role:n.role,
+      recipientName:n.recipientName,event:"notification",
+      priority:n.title.indexOf("新通報")>=0?4:3,
+      tag:n.title.indexOf("結案")>=0?"white_check_mark":"warning"});
+  }
+  if(list.length>5)
+    await sendPushAll("另有 "+(list.length-5)+" 則新通知","請開啟慧眼識患通知中心查看。",{});
+}
+function deviceNotifyReady(){
+  return pushCfg().deviceNotify&&typeof Notification!=="undefined"&&
+    Notification.permission==="granted";}
+async function showDeviceNotification(title,body,tag){
+  if(!deviceNotifyReady())return false;
+  var opts={body:body,tag:tag||"huiyan",icon:"icon.svg",badge:"icon.svg"};
+  try{
+    if("serviceWorker" in navigator){
+      var reg=await navigator.serviceWorker.getRegistration();
+      if(reg&&reg.showNotification){await reg.showNotification(title,opts);return true}
+    }
+    new Notification(title,opts);return true;
+  }catch(e){return false}
+}
+/* 同步下載帶入給我的新通知 → 裝置提醒（不重複外部推播，避免多裝置重複發送） */
+function deviceNotifyNewNotifications(beforeIds){
+  if(!deviceNotifyReady())return;
+  var me=myIdentity();
+  var fresh=S.notifications.filter(function(n){
+    return !beforeIds[n.id]&&!n.readAt&&(!me.name||notificationForMe(n,me))});
+  fresh.slice(0,3).forEach(function(n){
+    showDeviceNotification("慧眼識患・"+n.title,n.message,"huiyan-n"+n.id)});
+  if(fresh.length>3)
+    showDeviceNotification("慧眼識患・新通知","另有 "+(fresh.length-3)+" 則新通知，請開啟通知中心查看。","huiyan-more");
+}
+/* 逾期未結案裝置提醒：同一案件同一天只提醒一次（記錄只存本機） */
+async function checkOverdueReminders(){
+  var cfg=pushCfg();
+  if(!cfg.deviceNotify||!cfg.overdueNotify||!deviceNotifyReady())return;
+  var today=new Date().toISOString().slice(0,10),seen={};
+  try{seen=JSON.parse(localStorage.getItem(LS_REMIND)||"{}")||{}}catch(e){}
+  var due=S.hazards.filter(function(h){
+    return h.workflow!=="已結案"&&isOverdue(h)&&seen[h.id]!==today});
+  if(!due.length)return;
+  var first=due[0];
+  var shown=await showDeviceNotification("慧眼識患・逾期未結案 "+due.length+" 條",
+    "「"+first.title+"」"+(first.department?"（"+first.department+"）":"")+
+    "已逾期 "+overdueDays(first)+" 天"+(due.length>1?"，另有 "+(due.length-1)+" 條逾期":"")+
+    "，請開啟台賬只看逾期處理。","huiyan-overdue-"+today);
+  if(!shown)return; /* 顯示失敗不標記，下次再提醒 */
+  due.forEach(function(h){seen[h.id]=today});
+  try{localStorage.setItem(LS_REMIND,JSON.stringify(seen))}catch(e){}
+}
+
+
 /* ================= 唯一管理員（本機密碼鎖） =================
    靜態公版無伺服器：密碼以 PBKDF2 雜湊只存本機、不進 JSON／Supabase 同步包，
    每台裝置各自設定。此鎖保護名冊與刪除操作，不能防止持有裝置者讀取瀏覽器資料。 */
@@ -526,9 +679,11 @@ async function verifyAdminPassword(password){
   saveAdminCred(c);return{error:"密碼錯誤，還可嘗試 "+(5-c.failures)+" 次。"};}
 /* ================= 站內通知 ================= */
 function notifyHazard(h,role,name,title,titleText,message){
-  S.notifications.push({id:S.nextNotificationId++,hazardId:h.id,role:role,
+  var n={id:S.nextNotificationId++,hazardId:h.id,role:role,
     recipientName:name||"",recipientTitle:title||"",title:titleText,message:message,
-    createdAt:new Date().toISOString(),readAt:null});}
+    createdAt:new Date().toISOString(),readAt:null};
+  S.notifications.push(n);
+  queueExternalPush(n);}
 function unreadNotifications(){return S.notifications.filter(function(n){return !n.readAt})}
 var LOGIN_ROLES=[["通報","通報人員","canReport"],["維修","維修人員","canRepair"],["主管","主管","canConfirm"]];
 function myIdentity(){try{var raw=localStorage.getItem(LS_ME)||"";if(!raw)return{role:"",name:"",title:"",department:""};
@@ -1730,6 +1885,15 @@ function bindDesktop(){
 }
 /* ================= 設定：AI 自備 Key／JSON／Supabase ================= */
 var SB_TABLE="huiyan_state";
+var FB_RULES=["// Firebase 主控台 → Firestore Database → 規則（貼上後發布）",
+"rules_version = '2';",
+"service cloud.firestore {",
+"  match /databases/{database}/documents {",
+"    match /huiyan_state/{doc} {",
+"      allow read, write: if true;",
+"    }",
+"  }",
+"}"].join("\n");
 var SB_SQL=[
 "create table if not exists public."+SB_TABLE+" (",
 "  id text primary key,",
@@ -1776,11 +1940,11 @@ var SB_SQL=[
 "",
 "notify pgrst, 'reload schema';"
 ].join("\n");
-var setMsg={ai:"",aiKind:"ok",json:"",jsonKind:"ok",sb:"",sbKind:"ok"};
+var setMsg={ai:"",aiKind:"ok",json:"",jsonKind:"ok",sb:"",sbKind:"ok",push:"",pushKind:"ok"};
 var pendingImport=null,sbBusy=false;
 function settingsHtml(){
-  var cfg=aiCfg(),sb=sbCfg();
-  var h='<h2 class="sec">設定・同步</h2><p class="sub">AI Key 與 Supabase 設定只存本機瀏覽器，不含在 JSON 備份與雲端資料中。</p>';
+  var cfg=aiCfg(),sb=sbCfg(),sync=syncCfg(),push=pushCfg();
+  var h='<h2 class="sec">設定・同步</h2><p class="sub">AI Key、同步與推播設定只存本機瀏覽器，不含在 JSON 備份與雲端資料中。</p>';
   /* A. AI */
   function keyField(id,label,placeholder,value){
     return '<label class="f" style="margin-top:10px"><span>'+label+'</span><span class="keyrow">'+
@@ -1826,7 +1990,7 @@ function settingsHtml(){
   h+='</section>';
   /* B. JSON */
   h+='<section class="panel"><h3>B. JSON 備份（匯出／匯入）</h3>'+
-    '<p class="hint">備份含隱患台賬、人員名冊與照片，不含 AI Key 與 Supabase 設定。匯入會覆蓋本機現有資料，匯入前會先顯示筆數確認。'+
+    '<p class="hint">備份含隱患台賬、人員名冊與照片，不含 AI Key、同步與推播設定。匯入會覆蓋本機現有資料，匯入前會先顯示筆數確認。'+
     '目前本機：隱患 '+S.hazards.length+' 條、名冊 '+S.personnel.length+' 人、照片 '+Object.keys(S.photos).length+' 張、通知 '+S.notifications.length+' 則。管理員密碼不含在備份中。</p>'+
     '<div class="btnrow"><button type="button" class="btn primary" id="json-export">匯出 JSON 備份</button>'+
     '<button type="button" class="btn" id="json-import-btn">匯入 JSON 備份</button></div>';
@@ -1839,36 +2003,129 @@ function settingsHtml(){
        '<button type="button" class="btn" id="json-import-no">取消</button></div></div>';
   if(setMsg.json)h+='<p class="msg '+setMsg.jsonKind+' on" role="status">'+esc(setMsg.json)+'</p>';
   h+='</section>';
-  /* C. Supabase */
-  h+='<section class="panel"><h3>C. Supabase 即時同步（內建預設，可更換）</h3>'+
-    '<p class="hint" data-sync-status>即時同步啟動中…</p>'+'<p class="hint">已內建公開預設專案，<b>即時同步已開啟</b>：開啟自動下載、台賬／名冊／通知變更後自動上傳（短暫合併連續變更）、每 10 秒輪詢自動更新，回到前景或恢復連線立即更新；衝突以最新時間為準，不需手動上傳／下載（表 '+SB_TABLE+'、單列 id = main）。下方手動按鈕僅供強制立即同步或強制覆蓋。'+
-    '<b>警示：預設專案為公開共用，任何人開啟本頁都能讀寫雲端同一列資料，勿上傳含個資的名冊與台賬；正式使用請改填自己醫院的專案。</b>'+
-    '改填自有 Project URL 與 anon public key 按「儲存設定」即覆蓋預設（只存本機）並立即與新專案同步（以最新時間為準）；「清除設定」刪除自訂設定並<b>回復公開預設</b>並立即同步，不是空白／本機模式。'+
-    '目前使用：<b>'+(sbIsDefault(sb)?"公開預設專案":"自訂專案")+'</b>。'+
-    '注意：anon key 持有者可讀寫這份台賬，請只分享給信任的人；<b>絕對不要填 service_role／secret key</b>，本頁會擋下。</p>'+
+  /* C. 多雲即時同步 */
+  var provBtns=SYNC_PROVIDERS.map(function(x){
+    var sel=sync.provider===x[0];
+    return '<button type="button" role="radio" aria-checked="'+sel+'" data-sync-provider="'+x[0]+'" '+
+      'style="min-height:52px;border-radius:12px;border:1px solid var(--border);font-weight:900;'+
+      (sel?'background:var(--ink);color:var(--on-ink)':'background:var(--bg);color:var(--text)')+'">'+
+      x[1]+'<span style="display:block;font-size:12px;font-weight:800;color:'+
+      (sel?"var(--accent)":"var(--muted)")+'">'+
+      (x[0]==="supabase"?(sbIsDefault(sb)?"內建公開預設・使用中":"自訂專案"):sel?"使用中":"點選切換")+
+      '</span></button>'}).join("");
+  h+='<section class="panel"><h3>C. 即時同步（Supabase／Firebase／Appwrite）</h3>'+
+    '<p class="hint" data-sync-status>即時同步啟動中…</p>'+
+    '<p class="hint">三種雲端擇一做即時同步：開啟自動下載、台賬／名冊／通知變更後自動上傳（短暫合併連續變更）、每 10 秒輪詢自動更新，回到前景或恢復連線立即更新；衝突以最新時間為準，不需手動上傳／下載。下方手動按鈕僅供強制立即同步或強制覆蓋。'+
+    '預設為內建公開 Supabase 專案（表 '+SB_TABLE+'、單列 id = main），<b>即時同步已開啟</b>；'+
+    '<b>警示：預設專案為公開共用，任何人開啟本頁都能讀寫雲端同一列資料，勿上傳含個資的名冊與台賬；正式使用請改填自己醫院的 Supabase／Firebase／Appwrite 專案。</b>'+
+    '切換雲端或改填設定按「儲存設定」即生效並立即與新雲端同步（以最新時間為準）；「清除設定」刪除自訂設定並<b>回復 Supabase 公開預設</b>並立即同步，不是空白／本機模式。'+
+    '目前使用：<b>'+syncProviderLabel(sync.provider)+
+    (sync.provider==="supabase"?(sbIsDefault(sb)?"（公開預設專案）":"（自訂專案）"):"（自訂專案）")+'</b>。'+
+    '公版雲端存的是未加密台賬，與私人版加密快照格式不同，請勿與私人版共用同一專案／資料表。</p>'+
+    '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px" role="radiogroup" aria-label="選擇即時同步雲端">'+provBtns+'</div>';
+  if(sync.provider==="supabase"){
+    h+='<p class="hint" style="margin-top:10px">Supabase：anon key 持有者可讀寫這份台賬，請只分享給信任的人；<b>絕對不要填 service_role／secret key</b>，本頁會擋下。</p>'+
     '<label class="f" style="margin-top:10px"><span>Project URL</span>'+
     '<input type="url" id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co" autocomplete="off" spellcheck="false" value="'+esc(sb.url)+'"></label>'+
     '<label class="f" style="margin-top:10px"><span>anon public key（不是 service_role、不是登入密碼）</span><span class="keyrow">'+
     '<input type="password" id="sb-key" placeholder="貼上 anon public key" autocomplete="off" spellcheck="false" value="'+esc(sb.key)+'">'+
-    '<button type="button" class="btn" id="sb-key-toggle">顯示</button></span></label>'+
-    '<div class="btnrow"><button type="button" class="btn primary" id="sb-save">儲存設定</button>'+
+    '<button type="button" class="btn" id="sb-key-toggle">顯示</button></span></label>';
+  }else if(sync.provider==="firebase"){
+    h+='<p class="hint" style="margin-top:10px">Firebase（Firestore）：資料存在文件 <b>huiyan_state/main</b>。Web API Key 是專案識別碼、不是密鑰，實際權限由 Firestore 規則決定；下方規則允許該文件公開讀寫，知道 Project ID 的人可能讀寫台賬，正式使用請評估或改用 Supabase／Appwrite。Firestore 單一文件上限 1 MiB，照片多時可能超限。</p>'+
+    '<label class="f" style="margin-top:10px"><span>Firebase Project ID</span>'+
+    '<input type="text" id="fb-project" placeholder="my-project-12345" autocomplete="off" spellcheck="false" value="'+esc(sync.firebase.projectId)+'"></label>'+
+    '<label class="f" style="margin-top:10px"><span>Firebase Web API Key</span><span class="keyrow">'+
+    '<input type="password" id="fb-key" placeholder="專案設定 → 一般 → 您的應用程式" autocomplete="off" spellcheck="false" value="'+esc(sync.firebase.apiKey)+'">'+
+    '<button type="button" class="btn" data-key-toggle="fb-key">顯示</button></span></label>'+
+    '<h3 style="margin-top:16px">Firebase 設定（約 5 分鐘）</h3><ol class="steps">'+
+    '<li>到 <b>console.firebase.google.com</b> 建立專案，左側 <b>Firestore Database</b> 建立資料庫。</li>'+
+    '<li>Firestore「規則」頁貼上下方規則後按<b>發布</b>。</li>'+
+    '<li>專案設定 → 一般 → 您的應用程式（Web）複製 <b>Project ID</b> 與 <b>Web API Key</b> 填到上方 → 儲存設定。</li>'+
+    '<li>其他裝置選 Firebase 填同一組 Project ID 與 API Key，開啟即自動下載最新資料。</li></ol>'+
+    '<pre class="sql" id="fb-rules">'+esc(FB_RULES)+'</pre>'+
+    '<div class="btnrow"><button type="button" class="btn" id="fb-rules-copy">複製 Firestore 規則</button></div>';
+  }else{
+    h+='<p class="hint" style="margin-top:10px">Appwrite：資料存在文件 <b>main</b> 的 data／updated_at 字串屬性。請在 Appwrite 專案加入本頁網域為 Web platform（CORS），Collection 權限允許讀寫；API Key 為高權限金鑰，<b>建議不填</b>，若填只存本機、請用最小權限（databases 讀寫）並勿分享。</p>'+
+    '<label class="f" style="margin-top:10px"><span>Appwrite Endpoint</span>'+
+    '<input type="url" id="aw-endpoint" placeholder="https://cloud.appwrite.io/v1" autocomplete="off" spellcheck="false" value="'+esc(sync.appwrite.endpoint)+'"></label>'+
+    '<label class="f" style="margin-top:10px"><span>Project ID</span>'+
+    '<input type="text" id="aw-project" placeholder="Appwrite 專案 ID" autocomplete="off" spellcheck="false" value="'+esc(sync.appwrite.projectId)+'"></label>'+
+    '<div class="grid g2"><label class="f" style="margin-top:10px"><span>Database ID</span>'+
+    '<input type="text" id="aw-database" placeholder="Database ID" autocomplete="off" spellcheck="false" value="'+esc(sync.appwrite.databaseId)+'"></label>'+
+    '<label class="f" style="margin-top:10px"><span>Collection ID</span>'+
+    '<input type="text" id="aw-collection" placeholder="Collection ID" autocomplete="off" spellcheck="false" value="'+esc(sync.appwrite.collectionId)+'"></label></div>'+
+    '<label class="f" style="margin-top:10px"><span>API Key（選填，建議不填）</span><span class="keyrow">'+
+    '<input type="password" id="aw-key" placeholder="不填則用 Collection 公開權限" autocomplete="off" spellcheck="false" value="'+esc(sync.appwrite.apiKey)+'">'+
+    '<button type="button" class="btn" data-key-toggle="aw-key">顯示</button></span></label>'+
+    '<h3 style="margin-top:16px">Appwrite 設定（約 5 分鐘）</h3><ol class="steps">'+
+    '<li>到 <b>cloud.appwrite.io</b> 建立專案，專案設定加入本頁網域為 <b>Web platform</b>。</li>'+
+    '<li>Databases 建立 Database 與 Collection，新增兩個字串屬性：<b>data</b>（容量盡量大，如 1000000）與 <b>updated_at</b>（如 64）。</li>'+
+    '<li>Collection 權限允許讀寫（或建立最小權限 API Key 填上方），文件 ID 固定 main，首次上傳自動建立。</li>'+
+    '<li>上方填 Endpoint／Project／Database／Collection ID → 儲存設定；其他裝置填同一組即自動同步。</li></ol>';
+  }
+  h+='<div class="btnrow"><button type="button" class="btn primary" id="sb-save">儲存設定</button>'+
     '<button type="button" class="btn" id="sb-test">連線測試</button>'+
     '<button type="button" class="btn danger" id="sb-clear">清除設定</button></div>'+
     '<div class="btnrow"><button type="button" class="btn ink" id="sb-sync-now">立即同步</button>'+
     '<button type="button" class="btn" id="sb-upload">強制上傳覆蓋雲端</button>'+
     '<button type="button" class="btn" id="sb-download">強制下載覆蓋本機</button></div>';
   if(setMsg.sb)h+='<p class="msg '+setMsg.sbKind+' on" role="status">'+esc(setMsg.sb)+'</p>';
-  h+='<h3 style="margin-top:20px">改用自有專案（約 5 分鐘；預設專案免設定）</h3><ol class="steps">'+
+  if(sync.provider==="supabase"){
+    h+='<h3 style="margin-top:20px">改用自有 Supabase 專案（約 5 分鐘；預設專案免設定）</h3><ol class="steps">'+
     '<li>到 <b>supabase.com</b> 註冊並建立一個專案（免費方案即可），專案密碼由管理者保管——<b>不要填進本頁</b>。</li>'+
     '<li>左側選單 <b>SQL Editor</b> → New query，貼上下方 SQL 後按 <b>Run</b>，建立資料表 '+SB_TABLE+' 與存取政策。</li>'+
     '<li>左側選單 <b>Project Settings → API</b>，複製 <b>Project URL</b> 與 <b>anon public</b> key。</li>'+
     '<li>回到本頁上方填入兩項 → <b>儲存設定</b>，即時同步會自動與該專案同步（本機較新自動上傳、雲端較新自動下載）。</li>'+
     '<li>其他裝置開啟本頁（預設專案免填；自有專案填同一組 URL 與 anon key 並儲存），開啟即自動下載最新資料，之後變更自動同步。</li></ol>'+
     '<pre class="sql" id="sb-sql">'+esc(SB_SQL)+'</pre>'+
-    '<div class="btnrow"><button type="button" class="btn" id="sb-sql-copy">複製建表 SQL</button></div></section>';
-  /* D. 危險區 */
-  h+='<section class="panel"><h3>D. 清除本機資料</h3>'+
-    '<p class="hint">刪除台賬、名冊與照片；因即時同步開啟，清空結果會自動上傳，其他裝置也會同步清空（AI Key 與 Supabase 設定另行清除）。清除前請先匯出 JSON 備份。</p>'+
+    '<div class="btnrow"><button type="button" class="btn" id="sb-sql-copy">複製建表 SQL</button></div>';
+  }
+  h+='</section>';
+  /* D. 推播與裝置提醒 */
+  var notifPerm=(typeof Notification==="undefined")?"unsupported":Notification.permission;
+  var channels=pushChannels(push);
+  h+='<section class="panel"><h3>D. 即時推播與裝置提醒（ntfy／Webhook／Telegram）</h3>'+
+    '<p class="hint">站內通知之外，新通報、派修、維修完成、主管結案會即時推到已設定的管道（任填一種即可、三種可同時）。設定與金鑰只存本機、不進備份與雲端；推播內容含隱患標題與科室，請用難猜的 ntfy 主題、勿公開 Webhook 網址與 Bot Token。LINE／簡訊／Email 仍未串接。'+
+    '目前已設定：<b>'+(channels.length?channels.join("、"):"尚未設定外部推播")+'</b>。</p>'+
+    '<h3 style="margin-top:14px">ntfy（最簡單）</h3>'+
+    '<p class="hint">手機安裝免費 ntfy App，訂閱下方主題即可收到推播；知道主題的人都能訂閱，請用一串難猜的隨機字。</p>'+
+    '<label class="f" style="margin-top:10px"><span>ntfy 主題（topic）</span><span class="keyrow">'+
+    '<input type="text" id="push-ntfy-topic" placeholder="例如 huiyan-一串難猜的隨機字" autocomplete="off" spellcheck="false" value="'+esc(push.ntfyTopic)+'">'+
+    '<button type="button" class="btn" id="push-ntfy-random">隨機產生</button></span></label>'+
+    '<label class="f" style="margin-top:10px"><span>ntfy 伺服器</span>'+
+    '<input type="url" id="push-ntfy-server" placeholder="https://ntfy.sh" autocomplete="off" spellcheck="false" value="'+esc(push.ntfyServer)+'"></label>'+
+    '<label class="f" style="margin-top:10px"><span>ntfy 存取權杖（選填，自架／付費方案）</span><span class="keyrow">'+
+    '<input type="password" id="push-ntfy-token" placeholder="不填則公開主題" autocomplete="off" spellcheck="false" value="'+esc(push.ntfyToken)+'">'+
+    '<button type="button" class="btn" data-key-toggle="push-ntfy-token">顯示</button></span></label>'+
+    '<h3 style="margin-top:16px">Webhook</h3>'+
+    '<p class="hint">會 POST JSON（含 text 與 content 欄位），Discord 頻道 Webhook、Slack Incoming Webhook、Make 等可直接用；接收端需允許瀏覽器跨域（CORS），Discord／Slack 可用。</p>'+
+    '<label class="f" style="margin-top:10px"><span>Webhook 網址</span>'+
+    '<input type="url" id="push-webhook-url" placeholder="https://…" autocomplete="off" spellcheck="false" value="'+esc(push.webhookUrl)+'"></label>'+
+    '<label class="f" style="margin-top:10px"><span>Webhook 密鑰（選填，以 Authorization: Bearer 送出）</span><span class="keyrow">'+
+    '<input type="password" id="push-webhook-secret" placeholder="接收端有驗證時才填" autocomplete="off" spellcheck="false" value="'+esc(push.webhookSecret)+'">'+
+    '<button type="button" class="btn" data-key-toggle="push-webhook-secret">顯示</button></span></label>'+
+    '<h3 style="margin-top:16px">Telegram</h3>'+
+    '<p class="hint">向 @BotFather 建立 Bot 取得 Token，並先傳一則訊息給 Bot 取得 Chat ID（群組為負數）。</p>'+
+    '<label class="f" style="margin-top:10px"><span>Telegram Bot Token</span><span class="keyrow">'+
+    '<input type="password" id="push-tg-token" placeholder="向 @BotFather 建立 Bot 取得" autocomplete="off" spellcheck="false" value="'+esc(push.telegramBotToken)+'">'+
+    '<button type="button" class="btn" data-key-toggle="push-tg-token">顯示</button></span></label>'+
+    '<label class="f" style="margin-top:10px"><span>Telegram Chat ID</span>'+
+    '<input type="text" id="push-tg-chat" placeholder="個人或群組 Chat ID（群組為負數）" autocomplete="off" spellcheck="false" value="'+esc(push.telegramChatId)+'"></label>'+
+    '<h3 style="margin-top:16px">裝置提醒（這台裝置）</h3>'+
+    '<p class="hint">開啟後，同步收到給我的新通知、以及逾期未結案（同一案件每天最多一次）會跳出系統通知。需瀏覽器授權；網頁完全關閉時不會提醒，手機請改用上方 ntfy／Telegram。'+
+    '目前授權狀態：<b>'+(notifPerm==="granted"?"已授權":notifPerm==="denied"?"已封鎖（請到瀏覽器網站設定解除）":notifPerm==="unsupported"?"此瀏覽器不支援":"尚未授權")+'</b>。</p>'+
+    '<label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:800">'+
+    '<input type="checkbox" id="push-device"'+(push.deviceNotify?" checked":"")+'>開啟裝置即時提醒</label>'+
+    '<label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-weight:800">'+
+    '<input type="checkbox" id="push-overdue"'+(push.overdueNotify?" checked":"")+'>逾期未結案提醒（高 3／中 7／低 14 天）</label>'+
+    '<div class="btnrow"><button type="button" class="btn primary" id="push-save">儲存推播設定</button>'+
+    '<button type="button" class="btn" id="push-test">發送測試推播</button>'+
+    '<button type="button" class="btn danger" id="push-clear">清除推播設定</button></div>';
+  if(setMsg.push)h+='<p class="msg '+setMsg.pushKind+' on" role="status">'+esc(setMsg.push)+'</p>';
+  h+='</section>';
+  /* E. 危險區 */
+  h+='<section class="panel"><h3>E. 清除本機資料</h3>'+
+    '<p class="hint">刪除台賬、名冊與照片；因即時同步開啟，清空結果會自動上傳，其他裝置也會同步清空（AI Key、同步與推播設定另行清除）。清除前請先匯出 JSON 備份。</p>'+
     '<div class="btnrow"><button type="button" class="btn danger" id="wipe">清除本機全部資料</button></div></section>';
   return h;
 }
@@ -1944,14 +2201,164 @@ function sbNetError(e){
   return e&&e.name==="AbortError"?"連線逾時，請確認網路後再試。":
     "無法連上 Supabase，請確認 Project URL 正確、裝置已連網。"+(e&&e.message?"（"+e.message+"）":"");
 }
+
+function cleanUrl(v){return String(v||"").replace(/\s+/g,"").replace(/\/+$/,"")}
+function isHttpsUrl(v){try{var u=new URL(v);
+  return u.protocol==="https:"||u.hostname==="localhost"||u.hostname==="127.0.0.1"}catch(e){return false}}
+function validateSyncCfg(cfg){
+  if(cfg.provider==="firebase"){
+    if(!/^[a-z0-9-]+$/i.test(String(cfg.firebase.projectId||"").trim()))
+      return "Firebase Project ID 格式不正確（英數字與連字號）。";
+    if(!String(cfg.firebase.apiKey||"").trim())
+      return "請填 Firebase Web API Key（專案設定 → 一般 → 您的應用程式）。";
+    return "";
+  }
+  if(cfg.provider==="appwrite"){
+    if(!isHttpsUrl(cleanUrl(cfg.appwrite.endpoint)))
+      return "Appwrite Endpoint 必須是 https 開頭，如 https://cloud.appwrite.io/v1。";
+    if(!String(cfg.appwrite.projectId||"").trim())return "請填 Appwrite Project ID。";
+    if(!String(cfg.appwrite.databaseId||"").trim())return "請填 Appwrite Database ID。";
+    if(!String(cfg.appwrite.collectionId||"").trim())return "請填 Appwrite Collection ID。";
+    return "";
+  }
+  var sb=cfg.supabase||{};
+  if(!cleanUrl(sb.url)||!String(sb.key||"").replace(/\s+/g,""))return "同步設定不完整。";
+  if(keyRole(String(sb.key).replace(/\s+/g,""))==="service_role")
+    return "這是 service_role／secret key，絕對不要填入本頁。請改填 anon public key。";
+  return "";
+}
+function readSyncForm(provider){
+  var cfg=syncCfg();cfg.provider=provider||cfg.provider;
+  if($("sb-url"))cfg.supabase={url:cleanUrl(val("sb-url")),key:val("sb-key").replace(/\s+/g,"")};
+  if($("fb-project"))cfg.firebase={projectId:val("fb-project").trim(),apiKey:val("fb-key").trim()};
+  if($("aw-endpoint"))cfg.appwrite={endpoint:cleanUrl(val("aw-endpoint"))||"https://cloud.appwrite.io/v1",
+    projectId:val("aw-project").trim(),databaseId:val("aw-database").trim(),
+    collectionId:val("aw-collection").trim(),apiKey:val("aw-key").trim()};
+  return cfg;
+}
+function persistSyncCfg(cfg){
+  saveSyncCfg(cfg);
+  if(cfg.supabase&&cfg.supabase.url&&cfg.supabase.key)
+    localStorage.setItem(LS_SB,JSON.stringify({url:cleanUrl(cfg.supabase.url),
+      key:String(cfg.supabase.key).replace(/\s+/g,"")}));
+}
+function errDetailText(body){
+  if(body&&typeof body==="object")
+    return String(body.message||body.hint||(body.error&&body.error.message)||"");
+  return typeof body==="string"?body.slice(0,200):"";
+}
+async function cloudFetch(url,init,label){
+  var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort()},20000);
+  try{
+    var r=await fetch(url,Object.assign({},init,{signal:ctrl.signal,mode:"cors",
+      cache:"no-store",credentials:"omit"}));
+    var text=await r.text(),parsed=null;
+    try{parsed=text?JSON.parse(text):null}catch(e){}
+    return{ok:r.ok,status:r.status,body:parsed};
+  }catch(e){
+    throw new Error(e&&e.name==="AbortError"?"連線逾時，請確認網路後再試。":
+      "無法連上 "+label+"，請確認設定正確、裝置已連網。"+(e&&e.message?"（"+e.message+"）":""));
+  }finally{clearTimeout(timer)}
+}
+function fbDocUrl(cfg){
+  return "https://firestore.googleapis.com/v1/projects/"+
+    encodeURIComponent(String(cfg.firebase.projectId).trim())+
+    "/databases/(default)/documents/huiyan_state/main?key="+
+    encodeURIComponent(String(cfg.firebase.apiKey).trim());
+}
+function awDocsUrl(cfg){
+  return cleanUrl(cfg.appwrite.endpoint)+"/databases/"+
+    encodeURIComponent(String(cfg.appwrite.databaseId).trim())+"/collections/"+
+    encodeURIComponent(String(cfg.appwrite.collectionId).trim())+"/documents";
+}
+function awHeaders(cfg){
+  var h={"Content-Type":"application/json",
+    "X-Appwrite-Project":String(cfg.appwrite.projectId).trim()};
+  if(String(cfg.appwrite.apiKey||"").trim())h["X-Appwrite-Key"]=String(cfg.appwrite.apiKey).trim();
+  return h;
+}
+/* 讀雲端：回傳 {data:同步包, updatedAt} 或 null（尚無資料） */
+async function cloudRead(cfg){
+  if(cfg.provider==="firebase"){
+    var fr=await cloudFetch(fbDocUrl(cfg),{method:"GET"},"Firebase");
+    if(fr.status===404)return null;
+    if(!fr.ok){
+      var fd=errDetailText(fr.body);
+      if(fr.status===401||fr.status===403)
+        throw new Error("Firebase 拒絕存取（HTTP "+fr.status+"）：請確認 Firestore 規則允許 huiyan_state/main 讀寫，且 API Key 正確。"+(fd?"伺服器訊息："+fd:""));
+      throw new Error("Firebase 回應錯誤（HTTP "+fr.status+"）"+(fd?"："+fd:"")+"。");
+    }
+    var fields=(fr.body&&fr.body.fields)||{};
+    var pkg=null;
+    try{pkg=JSON.parse((fields.data&&fields.data.stringValue)||"null")}catch(e){}
+    return{pkg:pkg,updatedAt:(fields.updatedAt&&fields.updatedAt.stringValue)||""};
+  }
+  if(cfg.provider==="appwrite"){
+    var ar=await cloudFetch(awDocsUrl(cfg)+"/main",
+      {method:"GET",headers:awHeaders(cfg)},"Appwrite");
+    if(ar.status===404)return null;
+    if(!ar.ok){
+      var ad=errDetailText(ar.body);
+      if(ar.status===401||ar.status===403)
+        throw new Error("Appwrite 拒絕存取（HTTP "+ar.status+"）：請確認 Collection 權限允許讀寫（或填 API Key）、Project ID 正確，且已加入本頁 Web platform。"+(ad?"伺服器訊息："+ad:""));
+      throw new Error("Appwrite 回應錯誤（HTTP "+ar.status+"）"+(ad?"："+ad:"")+"。");
+    }
+    var apkg=null;
+    try{apkg=JSON.parse(String((ar.body&&ar.body.data)||"null"))}catch(e){}
+    return{pkg:apkg,updatedAt:String((ar.body&&ar.body.updated_at)||"")};
+  }
+  var sb={url:cleanUrl(cfg.supabase.url),key:String(cfg.supabase.key).replace(/\s+/g,"")};
+  var res=await sbRequest(sb,"/rest/v1/"+SB_TABLE+"?id=eq.main&select=data,updated_at","GET");
+  if(!res.ok)throw new Error(sbHttpError(res));
+  var row=Array.isArray(res.body)?res.body[0]:null;
+  if(!row)return null;
+  return{pkg:row.data,updatedAt:row.updated_at||""};
+}
+async function cloudWrite(cfg,pkg,nowIso){
+  if(cfg.provider==="firebase"){
+    var fr=await cloudFetch(fbDocUrl(cfg),{method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({fields:{data:{stringValue:JSON.stringify(pkg)},
+        updatedAt:{stringValue:nowIso}}})},"Firebase");
+    if(!fr.ok){
+      var fd=errDetailText(fr.body);
+      throw new Error("Firebase 上傳失敗（HTTP "+fr.status+"）"+(fd?"："+fd:"")+
+        "。Firestore 單一文件上限 1 MiB，照片過多時請減少照片或改用 Supabase／Appwrite。");
+    }
+    return;
+  }
+  if(cfg.provider==="appwrite"){
+    var payload={data:JSON.stringify(pkg),updated_at:nowIso};
+    var patch=await cloudFetch(awDocsUrl(cfg)+"/main",{method:"PATCH",
+      headers:awHeaders(cfg),body:JSON.stringify({data:payload})},"Appwrite");
+    if(patch.ok)return;
+    if(patch.status===404){
+      var post=await cloudFetch(awDocsUrl(cfg),{method:"POST",headers:awHeaders(cfg),
+        body:JSON.stringify({documentId:"main",data:payload})},"Appwrite");
+      if(post.ok)return;
+      throw new Error("Appwrite 建立文件失敗（HTTP "+post.status+"）"+
+        (errDetailText(post.body)?"："+errDetailText(post.body):"")+
+        "。請確認 Collection 已建立 data（字串，容量盡量大）與 updated_at（字串）屬性，且權限允許建立。");
+    }
+    throw new Error("Appwrite 上傳失敗（HTTP "+patch.status+"）"+
+      (errDetailText(patch.body)?"："+errDetailText(patch.body):"")+
+      "。請確認 Collection 屬性 data 容量足夠、權限允許更新。");
+  }
+  var sb={url:cleanUrl(cfg.supabase.url),key:String(cfg.supabase.key).replace(/\s+/g,"")};
+  var up=await sbRequest(sb,"/rest/v1/"+SB_TABLE+"?on_conflict=id","POST",
+    {id:"main",data:pkg,updated_at:nowIso},
+    "resolution=merge-duplicates,return=representation");
+  if(!up.ok)throw new Error(sbHttpError(up));
+}
 /* ================= 即時同步引擎 =================
    開啟自動下載、變更 debounce 自動上傳、每 10 秒輪詢、回前景／恢復連線
    立即更新；衝突以資料 updatedAt 最新者為準。預設專案可更換（sbCfg）。 */
 var syncState={status:"idle",lastSyncAt:null,lastError:"",inFlight:false,pending:false,started:false};
 function syncStatusText(){
   var when=syncState.lastSyncAt?"・最後同步 "+fmtDT(syncState.lastSyncAt):"";
+  var prov=syncProviderLabel(syncCfg().provider);
   if(syncState.status==="syncing")return "即時同步中…（開啟自動下載・變更自動上傳・每 10 秒更新）"+when;
-  if(syncState.status==="ok")return "即時同步已開啟・已同步"+when+"（每 10 秒自動更新）";
+  if(syncState.status==="ok")return "即時同步已開啟（"+prov+"）・已同步"+when+"（每 10 秒自動更新）";
   if(syncState.status==="offline")return "目前離線，變更先存本機，恢復連線後自動同步"+when;
   if(syncState.status==="error")return "即時同步暫時失敗，將自動重試"+when+(syncState.lastError?"・"+syncState.lastError:"");
   return "即時同步啟動中…";
@@ -1989,23 +2396,22 @@ async function syncNow(reason){
   if(syncState.inFlight){syncState.pending=true;return}
   if(typeof navigator!=="undefined"&&navigator.onLine===false){
     syncState.status="offline";updateSyncUi();return}
-  var cfg=sbCfg();
-  cfg={url:String(cfg.url||"").replace(/\s+/g,"").replace(/\/+$/,""),
-       key:String(cfg.key||"").replace(/\s+/g,"")};
-  if(!cfg.url||!cfg.key||keyRole(cfg.key)==="service_role"){
-    syncState.status="error";syncState.lastError="同步設定不完整";updateSyncUi();return}
+  var cfg=syncCfg();
+  var cfgErr=validateSyncCfg(cfg);
+  if(cfgErr){syncState.status="error";syncState.lastError=cfgErr;updateSyncUi();return}
   syncState.inFlight=true;syncState.status="syncing";updateSyncUi();
   try{
-    var res=await sbRequest(cfg,"/rest/v1/"+SB_TABLE+"?id=eq.main&select=data,updated_at","GET");
-    if(!res.ok)throw new Error(sbHttpError(res));
-    var row=Array.isArray(res.body)?res.body[0]:null;
-    var cloudValid=!!(row&&validPackage(row.data));
-    var cloudTime=cloudValid?Date.parse(row.data.updatedAt||row.updated_at||"")||0:0;
+    var cloud=await cloudRead(cfg);
+    var cloudValid=!!(cloud&&validPackage(cloud.pkg));
+    var cloudTime=cloudValid?Date.parse(cloud.pkg.updatedAt||cloud.updatedAt||"")||0:0;
     var localTime=Date.parse(S.updatedAt||"")||0;
     if(cloudValid&&cloudTime>localTime){
       preserveUiBeforeSyncRender();
-      applyPackage(row.data,{fromSync:true});
+      var beforeIds={};S.notifications.forEach(function(n){beforeIds[n.id]=1});
+      applyPackage(cloud.pkg,{fromSync:true});
       syncDirty=false;
+      deviceNotifyNewNotifications(beforeIds);
+      checkOverdueReminders();
       if(view!=="settings")render();
       if(detailId!=null&&!detailEditing){
         if(findHazard(detailId))renderDetail();
@@ -2013,10 +2419,7 @@ async function syncNow(reason){
       }
     }else if(localTime>cloudTime||syncDirty||(!cloudValid&&hasLocalData())){
       var uploadedAt=S.updatedAt,nowIso=new Date().toISOString();
-      var up=await sbRequest(cfg,"/rest/v1/"+SB_TABLE+"?on_conflict=id","POST",
-        {id:"main",data:buildPackage(),updated_at:nowIso},
-        "resolution=merge-duplicates,return=representation");
-      if(!up.ok)throw new Error(sbHttpError(up));
+      await cloudWrite(cfg,buildPackage(),nowIso);
       if(S.updatedAt===uploadedAt)syncDirty=false;
     }else syncDirty=false;
     syncState.status="ok";syncState.lastError="";
@@ -2024,9 +2427,6 @@ async function syncNow(reason){
   }catch(e){
     syncState.status=(typeof navigator!=="undefined"&&navigator.onLine===false)?"offline":"error";
     syncState.lastError=e&&e.message?e.message:String(e);
-    if(syncState.lastError.indexOf("無法連上")<0&&syncState.lastError.indexOf("逾時")<0&&
-       syncState.lastError.indexOf("HTTP")<0)
-      syncState.lastError=sbNetError(e);
   }finally{
     syncState.inFlight=false;updateSyncUi();
     if(syncState.pending){syncState.pending=false;setTimeout(function(){syncNow("pending")},200)}
@@ -2045,6 +2445,8 @@ function startRealtimeSync(){
   window.addEventListener("online",function(){syncNow("online")});
   window.addEventListener("offline",function(){
     syncState.status="offline";updateSyncUi()});
+  setTimeout(checkOverdueReminders,5000);
+  setInterval(checkOverdueReminders,30*60*1000);
 }
 function bindSettings(){
   function toggle(id,btnId){var b=$(btnId);if(!b)return;
@@ -2085,7 +2487,7 @@ function bindSettings(){
   $("json-export").addEventListener("click",function(){
     downloadBlob(new Blob([JSON.stringify(buildPackage(),null,2)],{type:"application/json"}),
       "慧眼識患備份-"+todayStr()+".json");
-    setMsg.json="已匯出 JSON 備份（不含 AI Key 與 Supabase 設定）。";setMsg.jsonKind="ok";render()});
+    setMsg.json="已匯出 JSON 備份（不含 AI Key、同步與推播設定）。";setMsg.jsonKind="ok";render()});
   $("json-import-btn").addEventListener("click",function(){$("json-input").click()});
   var iy=$("json-import-yes");
   if(iy)iy.addEventListener("click",function(){
@@ -2097,87 +2499,187 @@ function bindSettings(){
   var ino=$("json-import-no");
   if(ino)ino.addEventListener("click",function(){
     pendingImport=null;setMsg.json="已取消匯入，現有資料未更動。";setMsg.jsonKind="warn";render()});
-  $("sb-save").addEventListener("click",function(){
-    var v=validateSb();
-    if(v.error){setMsg.sb="無法儲存："+v.error;setMsg.sbKind="err";render();return}
-    localStorage.setItem(LS_SB,JSON.stringify(v.settings));
-    setMsg.sb=sbIsDefault(v.settings)?"已儲存（與公開預設相同），即時同步中。":"自訂 Supabase 設定已存於本機，已覆蓋公開預設，即時同步中（以最新時間為準）。";setMsg.sbKind="ok";render();syncNow("settings")});
-  $("sb-clear").addEventListener("click",function(){
-    localStorage.removeItem(LS_SB);
-    setMsg.sb="已清除自訂設定，回復公開預設專案並即時同步（不是空白／本機模式；以最新時間為準）。";setMsg.sbKind="warn";render();syncNow("settings")});
-  $("sb-sql-copy").addEventListener("click",async function(){
+  document.querySelectorAll("[data-sync-provider]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var cfg=readSyncForm(b.getAttribute("data-sync-provider"));
+      saveSyncCfg(cfg);
+      setMsg.sb="已切換即時同步雲端為 "+syncProviderLabel(cfg.provider)+
+        "，請確認下方設定後按「儲存設定」。" +
+        (cfg.provider==="supabase"&&sbIsDefault(cfg.supabase)?"目前為公開預設專案，即時同步中。":"");
+      setMsg.sbKind="warn";render();
+      if(!validateSyncCfg(cfg))syncNow("settings")})});
+  var fbCopy=$("fb-rules-copy");
+  if(fbCopy)fbCopy.addEventListener("click",async function(){
+    try{await navigator.clipboard.writeText(FB_RULES);toast("Firestore 規則已複製")}
+    catch(e){toast("複製失敗，請手動選取上方規則")}});
+  var sqlCopy=$("sb-sql-copy");
+  if(sqlCopy)sqlCopy.addEventListener("click",async function(){
     try{await navigator.clipboard.writeText(SB_SQL);toast("建表 SQL 已複製")}
     catch(e){toast("複製失敗，請手動選取上方 SQL")}});
+  $("sb-save").addEventListener("click",function(){
+    var cfg=readSyncForm();
+    if(cfg.provider==="supabase"){
+      var v=validateSb();
+      if(v.error){setMsg.sb="無法儲存："+v.error;setMsg.sbKind="err";render();return}
+      cfg.supabase=v.settings;
+    }
+    var err=validateSyncCfg(cfg);
+    if(err){setMsg.sb="無法儲存："+err;setMsg.sbKind="err";render();return}
+    persistSyncCfg(cfg);
+    setMsg.sb=syncProviderLabel(cfg.provider)+" 設定已存於本機，即時同步中（以最新時間為準）"+
+      (cfg.provider==="supabase"&&sbIsDefault(cfg.supabase)?"（公開預設專案）":"")+"。";
+    setMsg.sbKind="ok";render();syncNow("settings")});
+  $("sb-clear").addEventListener("click",function(){
+    localStorage.removeItem(LS_SYNC);
+    localStorage.removeItem(LS_SB);
+    setMsg.sb="已清除自訂同步設定，回復 Supabase 公開預設專案並即時同步（不是空白／本機模式；以最新時間為準）。";
+    setMsg.sbKind="warn";render();syncNow("settings")});
   var sbNow=$("sb-sync-now");
   if(sbNow)sbNow.addEventListener("click",function(){
     setMsg.sb="立即同步中…";setMsg.sbKind="warn";render();syncNow("manual")});
   $("sb-test").addEventListener("click",async function(){
     if(sbBusy)return;
-    var v=validateSb();
-    if(v.error){setMsg.sb="無法測試："+v.error;setMsg.sbKind="err";render();return}
+    var cfg=readSyncForm();
+    if(cfg.provider==="supabase"){
+      var v=validateSb();
+      if(v.error){setMsg.sb="無法測試："+v.error;setMsg.sbKind="err";render();return}
+      cfg.supabase=v.settings;
+    }
+    var err=validateSyncCfg(cfg);
+    if(err){setMsg.sb="無法測試："+err;setMsg.sbKind="err";render();return}
     sbBusy=true;setMsg.sb="連線測試中…";setMsg.sbKind="warn";render();
     try{
-      var res=await sbRequest(v.settings,"/rest/v1/"+SB_TABLE+"?id=eq.main&select=id,updated_at","GET");
-      if(!res.ok){setMsg.sb="連線失敗："+sbHttpError(res);setMsg.sbKind="err"}
-      else{
-        var row=Array.isArray(res.body)?res.body[0]:null;
-        setMsg.sb="連線成功。"+(row?"雲端已有資料，最後更新 "+fmtDT(row.updated_at)+"。":
-          "雲端尚無資料，即時同步會自動上傳建立第一份。");
-        setMsg.sbKind="ok";
-      }
-    }catch(e){setMsg.sb="連線失敗："+sbNetError(e);setMsg.sbKind="err"}
+      var cloud=await cloudRead(cfg);
+      setMsg.sb="連線成功（"+syncProviderLabel(cfg.provider)+"）。"+
+        (cloud&&validPackage(cloud.pkg)?
+          "雲端已有資料，最後更新 "+fmtDT(cloud.pkg.updatedAt||cloud.updatedAt)+"。":
+          "雲端尚無可用資料，即時同步會自動上傳建立第一份。");
+      setMsg.sbKind="ok";
+    }catch(e){setMsg.sb="連線失敗："+(e&&e.message?e.message:String(e));setMsg.sbKind="err"}
     sbBusy=false;render()});
   $("sb-upload").addEventListener("click",async function(){
     if(sbBusy)return;
-    var v=validateSb();
-    if(v.error){setMsg.sb="無法上傳："+v.error;setMsg.sbKind="err";render();return}
+    var cfg=readSyncForm();
+    if(cfg.provider==="supabase"){
+      var v=validateSb();
+      if(v.error){setMsg.sb="無法上傳："+v.error;setMsg.sbKind="err";render();return}
+      cfg.supabase=v.settings;
+    }
+    var err=validateSyncCfg(cfg);
+    if(err){setMsg.sb="無法上傳："+err;setMsg.sbKind="err";render();return}
     if(!confirm("將本機台賬（隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+
-      " 人）上傳並覆蓋雲端資料？"))return;
+      " 人）上傳並覆蓋 "+syncProviderLabel(cfg.provider)+" 雲端資料？"))return;
     sbBusy=true;setMsg.sb="上傳中…";setMsg.sbKind="warn";render();
     try{
       var nowIso=new Date().toISOString();
-      var res=await sbRequest(v.settings,"/rest/v1/"+SB_TABLE+"?on_conflict=id","POST",
-        {id:"main",data:buildPackage(),updated_at:nowIso},
-        "resolution=merge-duplicates,return=representation");
-      if(!res.ok){setMsg.sb="上傳失敗："+sbHttpError(res);setMsg.sbKind="err"}
-      else{
-        localStorage.setItem(LS_SB,JSON.stringify(v.settings));
-        syncDirty=false;syncState.status="ok";syncState.lastSyncAt=nowIso;updateSyncUi();
-        setMsg.sb="強制上傳成功：雲端最後更新 "+fmtDT(nowIso)+"。其他裝置將自動下載最新資料。";
-        setMsg.sbKind="ok";
-      }
-    }catch(e){setMsg.sb="上傳失敗："+sbNetError(e);setMsg.sbKind="err"}
+      await cloudWrite(cfg,buildPackage(),nowIso);
+      persistSyncCfg(cfg);
+      syncDirty=false;syncState.status="ok";syncState.lastSyncAt=nowIso;updateSyncUi();
+      setMsg.sb="強制上傳成功（"+syncProviderLabel(cfg.provider)+"）：雲端最後更新 "+
+        fmtDT(nowIso)+"。其他裝置將自動下載最新資料。";
+      setMsg.sbKind="ok";
+    }catch(e){setMsg.sb="上傳失敗："+(e&&e.message?e.message:String(e));setMsg.sbKind="err"}
     sbBusy=false;render()});
   $("sb-download").addEventListener("click",async function(){
     if(sbBusy)return;
-    var v=validateSb();
-    if(v.error){setMsg.sb="無法下載："+v.error;setMsg.sbKind="err";render();return}
+    var cfg=readSyncForm();
+    if(cfg.provider==="supabase"){
+      var v=validateSb();
+      if(v.error){setMsg.sb="無法下載："+v.error;setMsg.sbKind="err";render();return}
+      cfg.supabase=v.settings;
+    }
+    var err=validateSyncCfg(cfg);
+    if(err){setMsg.sb="無法下載："+err;setMsg.sbKind="err";render();return}
     sbBusy=true;setMsg.sb="下載中…";setMsg.sbKind="warn";render();
     try{
-      var res=await sbRequest(v.settings,"/rest/v1/"+SB_TABLE+"?id=eq.main&select=data,updated_at","GET");
-      if(!res.ok){setMsg.sb="下載失敗："+sbHttpError(res);setMsg.sbKind="err"}
-      else{
-        var row=Array.isArray(res.body)?res.body[0]:null;
-        if(!row||!validPackage(row.data)){
-          setMsg.sb="雲端尚無可用資料：有資料的裝置開啟本頁即會自動上傳。";setMsg.sbKind="warn";
-        }else if(adminCred()&&!adminLoggedIn()){
-          setMsg.sb="下載覆蓋需管理員登入：請先到「人員名冊」登入。";setMsg.sbKind="err";
-        }else if(confirm("雲端資料：隱患 "+row.data.hazards.length+" 條、名冊 "+
-            row.data.personnel.length+" 人（更新於 "+fmtDT(row.updated_at)+
-            "），將覆蓋本機現有資料。確定下載？")){
-          applyPackage(row.data,{fromSync:true});
-          localStorage.setItem(LS_SB,JSON.stringify(v.settings));
-          syncDirty=false;syncState.status="ok";
-          syncState.lastSyncAt=new Date().toISOString();updateSyncUi();
-          setMsg.sb="強制下載完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+" 人。";
-          setMsg.sbKind="ok";
-        }else{setMsg.sb="已取消下載，本機資料未更動。";setMsg.sbKind="warn"}
-      }
-    }catch(e){setMsg.sb="下載失敗："+sbNetError(e);setMsg.sbKind="err"}
+      var cloud=await cloudRead(cfg);
+      if(!cloud||!validPackage(cloud.pkg)){
+        setMsg.sb="雲端尚無可用資料：有資料的裝置開啟本頁即會自動上傳。";setMsg.sbKind="warn";
+      }else if(adminCred()&&!adminLoggedIn()){
+        setMsg.sb="下載覆蓋需管理員登入：請先到「人員名冊」登入。";setMsg.sbKind="err";
+      }else if(confirm("雲端資料（"+syncProviderLabel(cfg.provider)+"）：隱患 "+
+          cloud.pkg.hazards.length+" 條、名冊 "+cloud.pkg.personnel.length+
+          " 人（更新於 "+fmtDT(cloud.pkg.updatedAt||cloud.updatedAt)+
+          "），將覆蓋本機現有資料。確定下載？")){
+        applyPackage(cloud.pkg,{fromSync:true});
+        persistSyncCfg(cfg);
+        syncDirty=false;syncState.status="ok";
+        syncState.lastSyncAt=new Date().toISOString();updateSyncUi();
+        setMsg.sb="強制下載完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+" 人。";
+        setMsg.sbKind="ok";
+      }else{setMsg.sb="已取消下載，本機資料未更動。";setMsg.sbKind="warn"}
+    }catch(e){setMsg.sb="下載失敗："+(e&&e.message?e.message:String(e));setMsg.sbKind="err"}
     sbBusy=false;render()});
+  /* 推播與裝置提醒 */
+  function readPushForm(){
+    return{ntfyServer:val("push-ntfy-server").trim()||"https://ntfy.sh",
+      ntfyTopic:val("push-ntfy-topic").trim(),ntfyToken:val("push-ntfy-token").trim(),
+      webhookUrl:val("push-webhook-url").trim(),webhookSecret:val("push-webhook-secret").trim(),
+      telegramBotToken:val("push-tg-token").trim(),telegramChatId:val("push-tg-chat").trim(),
+      deviceNotify:!!($("push-device")&&$("push-device").checked),
+      overdueNotify:!!($("push-overdue")&&$("push-overdue").checked)};
+  }
+  function validatePush(cfg){
+    if(cfg.ntfyTopic){
+      if(!/^[A-Za-z0-9_-]{4,128}$/.test(cfg.ntfyTopic))
+        return "ntfy 主題只能用英數字、底線與連字號（4–128 字元），建議用一串難猜的隨機字。";
+      if(!isHttpsUrl(cleanUrl(cfg.ntfyServer)))return "ntfy 伺服器必須是 https 開頭。";
+    }
+    if(cfg.webhookUrl&&!isHttpsUrl(cfg.webhookUrl))return "Webhook 網址必須是 https 開頭。";
+    if((cfg.telegramBotToken&&!cfg.telegramChatId)||(!cfg.telegramBotToken&&cfg.telegramChatId))
+      return "Telegram 需同時填 Bot Token 與 Chat ID。";
+    return "";
+  }
+  var ntfyRandom=$("push-ntfy-random");
+  if(ntfyRandom)ntfyRandom.addEventListener("click",function(){
+    var bytes=crypto.getRandomValues(new Uint8Array(12)),suffix="";
+    bytes.forEach(function(b){suffix+=b.toString(16).padStart(2,"0")});
+    $("push-ntfy-topic").value="huiyan-"+suffix;
+    toast("已產生隨機主題，記得按儲存並在 ntfy App 訂閱")});
+  $("push-save").addEventListener("click",async function(){
+    var cfg=readPushForm(),err=validatePush(cfg);
+    if(err){setMsg.push="無法儲存："+err;setMsg.pushKind="err";render();return}
+    localStorage.setItem(LS_PUSH,JSON.stringify(cfg));
+    var extra="";
+    if(cfg.deviceNotify&&typeof Notification!=="undefined"&&Notification.permission==="default"){
+      try{var perm=await Notification.requestPermission();
+        extra=perm==="granted"?"裝置提醒已授權。":"裝置提醒未授權，請到瀏覽器網站設定允許通知。";
+      }catch(e){extra="裝置提醒授權失敗，請到瀏覽器網站設定允許通知。"}
+    }else if(cfg.deviceNotify&&typeof Notification!=="undefined"&&Notification.permission==="denied"){
+      extra="裝置通知已被封鎖，請到瀏覽器網站設定解除封鎖。";
+    }
+    var ch=pushChannels(cfg);
+    setMsg.push="推播設定已存於本機。"+(ch.length?
+      "已啟用："+ch.join("、")+"，新通報等事件會即時推播。":"尚未設定外部推播管道。")+extra;
+    setMsg.pushKind="ok";render();
+    if(cfg.deviceNotify)checkOverdueReminders()});
+  $("push-test").addEventListener("click",async function(){
+    var cfg=readPushForm(),err=validatePush(cfg);
+    if(err){setMsg.push="無法測試："+err;setMsg.pushKind="err";render();return}
+    localStorage.setItem(LS_PUSH,JSON.stringify(cfg));
+    var ch=pushChannels(cfg);
+    if(!ch.length&&!cfg.deviceNotify){
+      setMsg.push="尚未設定推播：請先填 ntfy 主題、Webhook 網址或 Telegram，或開啟裝置提醒。";
+      setMsg.pushKind="warn";render();return}
+    setMsg.push="測試推播發送中…";setMsg.pushKind="warn";render();
+    var results=await sendPushAll("測試推播","這是慧眼識患公版的測試推播，收到代表設定成功。",
+      {event:"test",priority:3,tag:"bell"});
+    if(cfg.deviceNotify){
+      if(typeof Notification!=="undefined"&&Notification.permission==="default"){
+        try{await Notification.requestPermission()}catch(e){}}
+      results.push(await showDeviceNotification("慧眼識患・測試提醒",
+        "裝置提醒設定成功。","huiyan-test")?"裝置提醒成功":"裝置提醒未授權或不支援");
+    }
+    setMsg.push="測試結果："+results.join("；")+"。";
+    setMsg.pushKind=results.some(function(x){return x.indexOf("失敗")>=0||x.indexOf("未授權")>=0})?"err":"ok";
+    render()});
+  $("push-clear").addEventListener("click",function(){
+    localStorage.removeItem(LS_PUSH);
+    localStorage.removeItem(LS_REMIND);
+    setMsg.push="已清除本機推播與裝置提醒設定。";setMsg.pushKind="warn";render()});
   $("wipe").addEventListener("click",function(){
     if(adminCred()&&!adminLoggedIn()){toast("清除本機資料需管理員登入");go("roster");return}
-    if(!confirm("確定清除全部台賬、名冊與照片？即時同步會自動把清空結果上傳，其他裝置也會同步清空，此動作無法復原（AI Key 與 Supabase 設定保留）。"))return;
+    if(!confirm("確定清除全部台賬、名冊與照片？即時同步會自動把清空結果上傳，其他裝置也會同步清空，此動作無法復原（AI Key、同步與推播設定保留）。"))return;
     S=blankState();saveState();renderNav();
     draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
       assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,busyLabel:"",error:"",msg:"",aiSource:""};
@@ -2229,7 +2731,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   navigator.serviceWorker.addEventListener('controllerchange',function(){
     if(hadController&&!sessionStorage.getItem('huiyan-sw-reloaded')){
       sessionStorage.setItem('huiyan-sw-reloaded','1');location.reload()}});
-  navigator.serviceWorker.register('sw.js?v=1.3.2',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
+  navigator.serviceWorker.register('sw.js?v=1.4.0',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
 </script>
 </body>
 </html>

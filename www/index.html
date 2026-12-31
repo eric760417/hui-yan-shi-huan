@@ -274,7 +274,7 @@ footer a{color:inherit}
       </div>
     </div>
     <div class="hero-meta">
-      <span class="form-no">HAZARD LEDGER · 公版 v1.4.1</span>
+      <span class="form-no">HAZARD LEDGER · 公版 v1.5.0</span>
       <button type="button" class="hero-settings no-print" id="hero-settings">設定・同步</button>
     </div>
     <div class="stripe" aria-hidden="true"></div>
@@ -286,7 +286,7 @@ footer a{color:inherit}
 <main class="wrap" id="main"></main>
 <div class="wrap">
   <footer>
-    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），已內建公開預設 Supabase 同步專案（即時同步：開啟自動下載、變更自動上傳、每 10 秒自動更新，衝突以最新時間為準；此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬，正式使用請在「設定・同步」改填自有 Supabase／Firebase／Appwrite 專案）；也可用 JSON 匯出備份。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 優先使用手機裝置端判斷（window.ai／Gemini Nano，支援時照片加入後自動在本機識別），裝置不支援時改用使用者自備的 Key（雲端選項：Gemini／OpenAI／Grok，另保留 Meta AI 自填位址；無內建測試 API，Key 只存本機、不含在任何匯出檔），兩者皆無時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知可另接 ntfy／Webhook／Telegram 即時推播與裝置提醒（在「設定・同步」D 區設定，只存本機）；LINE／簡訊／Email 未串接。</p>
+    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），已內建公開預設 Supabase 同步專案（即時同步：開啟自動下載、變更自動上傳、每 10 秒自動更新，衝突以最新時間為準；此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬，正式使用請在「設定・同步」改填自有 Supabase／Firebase／Appwrite 專案）；也可用 JSON 匯出備份。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 優先使用手機裝置端判斷（window.ai／Gemini Nano，支援時照片加入後自動在本機識別），裝置不支援時改用使用者自備的 Key（雲端選項：Gemini／OpenAI／Grok，另保留 Meta AI 自填位址；無內建測試 API，Key 只存本機、不含在任何匯出檔），兩者皆無時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知可另接 LINE 官方帳號／Email／ntfy／Webhook／Telegram 即時推播與裝置提醒（在「設定・同步」D 區設定，只存本機；靜態公版由瀏覽器直接發送，LINE／Email 可能被跨域政策擋下，送達紀錄在「商用管理」）；簡訊未串接。「商用管理」（v1.5.0）含真帳號與租戶隔離、組織客製（科室／分類／SLA／簽核層級）、AI 統一 API 用量上限與計費、備份還原與保存期限、推播送達紀錄、稽核月報與 AI 責任條款；帳號密碼雜湊與統一 API Key 只存本機、不進同步包，正式多院區請每租戶改填自有同步專案。</p>
     <p>科室單位清單（52 個）為範例編制，其他單位請依貴單位編制以自填方式使用。</p>
     <p>設計方法：unslop by <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">Damir Sokolovsky</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授權致謝。</p>
   </footer>
@@ -310,9 +310,9 @@ var STATUS_BY_WF={"通報":"待整改","維修":"整改中","主管":"整改中"
 var SLA_DAYS={"高":3,"中":7,"低":14};
 function overdueDays(h){if(h.workflow==="已結案")return 0;
   var age=(Date.now()-new Date(h.createdAt).getTime())/86400000;
-  return Math.max(0,Math.floor(age-(SLA_DAYS[h.riskLevel]||7)))}
+  return Math.max(0,Math.floor(age-(slaDays()[h.riskLevel]||7)))}
 function isOverdue(h){return h.workflow!=="已結案"&&
-  (Date.now()-new Date(h.createdAt).getTime())>(SLA_DAYS[h.riskLevel]||7)*86400000}
+  (Date.now()-new Date(h.createdAt).getTime())>(slaDays()[h.riskLevel]||7)*86400000}
 function normalizeWorkflow(w){return w==="主管確認"?"主管":w} /* 舊版資料遷移 */
 var DEPARTMENT_GROUPS=[
  {group:"內科",units:["胸腔內科","心臟科","神經科","肝膽腸胃科","內分泌新陳代謝科","風濕免疫科","腎臟科"]},
@@ -333,8 +333,12 @@ var LS_ME="hui-yan-shi-huan-gong-ban:my-identity";
 var LS_SYNC="hui-yan-shi-huan-gong-ban:sync-provider";
 var LS_PUSH="hui-yan-shi-huan-gong-ban:push";
 var LS_REMIND="hui-yan-shi-huan-gong-ban:overdue-reminded";
-var VIEWS=[["home","首頁"],["capture","拍照識別"],["ledger","隱患台賬"],["roster","人員名冊"],["notifications","通知中心"],["desktop","電腦下載"],["settings","設定・同步"]];
-var SHORT_VIEWS={home:"首頁",capture:"拍照",ledger:"台賬",roster:"名冊",notifications:"通知",desktop:"下載",settings:"設定"};
+var LS_TENANT="hui-yan-shi-huan-gong-ban:current-tenant";
+var LS_ACCOUNTS="hui-yan-shi-huan-gong-ban:account-credentials";
+var LS_UNIFIED="hui-yan-shi-huan-gong-ban:unified-api-key";
+var LS_BACKUPS="hui-yan-shi-huan-gong-ban:local-backups";
+var VIEWS=[["home","首頁"],["capture","拍照識別"],["ledger","隱患台賬"],["roster","人員名冊"],["notifications","通知中心"],["desktop","電腦下載"],["commercial","商用管理"],["settings","設定・同步"]];
+var SHORT_VIEWS={home:"首頁",capture:"拍照",ledger:"台賬",roster:"名冊",notifications:"通知",desktop:"下載",commercial:"商用",settings:"設定"};
 var BOTTOM_VIEWS=["home","capture","ledger","notifications","roster","desktop"];
 function navIcon(k){
   var a='viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -342,15 +346,44 @@ function navIcon(k){
   if(k==="capture")return '<svg '+a+'><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></svg>';
   if(k==="ledger")return '<svg '+a+'><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h4"/></svg>';
   if(k==="notifications")return '<svg '+a+'><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>';
+  if(k==="commercial")return '<svg '+a+'><path d="M4 21V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v15"/><path d="M16 10h3a1 1 0 0 1 1 1v10M3 21h18M8 8h4M8 12h4M8 16h4"/></svg>';
   if(k==="roster")return '<svg '+a+'><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 20c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c2.2.3 3.6 1.9 4 4.3"/></svg>';
   return '<svg '+a+'><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M12 8v5M9.5 11 12 13.5 14.5 11M9 20.5h6"/></svg>';
 }
 var LOGIN_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M4 12h11M11 7l5 5-5 5"/></svg>';
 var CAMERA_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></svg>';
 /* ================= 狀態（localStorage，起始空白） ================= */
-function blankState(){return{version:2,hazards:[],personnel:[],photos:{},notifications:[],nextId:1,nextPersonId:1,nextNotificationId:1,updatedAt:null}}
+function blankState(){return{version:3,hazards:[],personnel:[],photos:{},notifications:[],
+  org:defaultOrg(),audit:[],pushDeliveries:[],aiUsage:[],
+  tenants:[{id:1,code:"main",name:"預設院區",active:true}],tenantSnapshots:{},
+  nextId:1,nextPersonId:1,nextNotificationId:1,nextAuditId:1,nextDeliveryId:1,nextUsageId:1,updatedAt:null}}
 function enforceUniqueAdmin(list){var seen=false;list.forEach(function(x){x.username=x.username||"";x.isAdmin=!!x.isAdmin;if(x.isAdmin){if(seen)x.isAdmin=false;else seen=true}});return list}
-function normalizeState(){if(!Array.isArray(S.hazards))S.hazards=[];if(!Array.isArray(S.personnel))S.personnel=[];if(!Array.isArray(S.notifications))S.notifications=[];if(!S.photos||typeof S.photos!=="object")S.photos={};S.hazards.forEach(function(h){h.workflow=normalizeWorkflow(h.workflow);if(h.id>=S.nextId)S.nextId=h.id+1});enforceUniqueAdmin(S.personnel);S.personnel.forEach(function(x){if(x.id>=S.nextPersonId)S.nextPersonId=x.id+1});S.notifications.forEach(function(n){if(n.id>=S.nextNotificationId)S.nextNotificationId=n.id+1})}
+function normalizeState(){
+  if(!Array.isArray(S.hazards))S.hazards=[];if(!Array.isArray(S.personnel))S.personnel=[];
+  if(!Array.isArray(S.notifications))S.notifications=[];
+  if(!S.photos||typeof S.photos!=="object")S.photos={};
+  if(!S.org||typeof S.org!=="object")S.org=defaultOrg();
+  S.org=Object.assign(defaultOrg(),S.org);
+  if(!Array.isArray(S.audit))S.audit=[];
+  if(!Array.isArray(S.pushDeliveries))S.pushDeliveries=[];
+  if(!Array.isArray(S.aiUsage))S.aiUsage=[];
+  if(!Array.isArray(S.tenants)||!S.tenants.length)
+    S.tenants=[{id:1,code:"main",name:"預設院區",active:true}];
+  if(!S.tenantSnapshots||typeof S.tenantSnapshots!=="object")S.tenantSnapshots={};
+  ["nextId","nextPersonId","nextNotificationId","nextAuditId","nextDeliveryId","nextUsageId"]
+    .forEach(function(k){if(!(S[k]>=1))S[k]=1});
+  S.hazards.forEach(function(h){h.workflow=normalizeWorkflow(h.workflow);
+    if(h.approvals==null)h.approvals=h.workflow==="已結案"?1:0;
+    if(h.requiredApprovals==null)h.requiredApprovals=1;
+    if(h.id>=S.nextId)S.nextId=h.id+1});
+  enforceUniqueAdmin(S.personnel);
+  S.personnel.forEach(function(x){x.email=x.email||"";x.lineUserId=x.lineUserId||"";
+    if(x.id>=S.nextPersonId)S.nextPersonId=x.id+1});
+  S.notifications.forEach(function(n){if(n.id>=S.nextNotificationId)S.nextNotificationId=n.id+1});
+  S.audit.forEach(function(e){if(e.id>=S.nextAuditId)S.nextAuditId=e.id+1});
+  S.pushDeliveries.forEach(function(d){if(d.id>=S.nextDeliveryId)S.nextDeliveryId=d.id+1});
+  S.aiUsage.forEach(function(u){if(u.id>=S.nextUsageId)S.nextUsageId=u.id+1});
+}
 var S=blankState();
 function loadState(){
   try{var raw=localStorage.getItem(LS_DATA);if(!raw)return;
@@ -521,12 +554,15 @@ function saveSyncCfg(cfg){
 function pushCfg(){
   var cfg={ntfyServer:"https://ntfy.sh",ntfyTopic:"",ntfyToken:"",
     webhookUrl:"",webhookSecret:"",telegramBotToken:"",telegramChatId:"",
+    lineChannelToken:"",lineTargetId:"",emailApiKey:"",emailFrom:"",emailTo:"",
     deviceNotify:false,overdueNotify:true};
   try{var d=JSON.parse(localStorage.getItem(LS_PUSH)||"null");
     if(d&&typeof d==="object")Object.assign(cfg,d);}catch(e){}
   return cfg;
 }
 function pushChannels(cfg){cfg=cfg||pushCfg();var ch=[];
+  if(String(cfg.lineChannelToken||"").trim()&&String(cfg.lineTargetId||"").trim())ch.push("LINE");
+  if(String(cfg.emailApiKey||"").trim()&&String(cfg.emailFrom||"").trim()&&String(cfg.emailTo||"").trim())ch.push("Email");
   if(String(cfg.ntfyTopic||"").trim())ch.push("ntfy");
   if(String(cfg.webhookUrl||"").trim())ch.push("Webhook");
   if(String(cfg.telegramBotToken||"").trim()&&String(cfg.telegramChatId||"").trim())ch.push("Telegram");
@@ -539,6 +575,21 @@ async function pushFetch(url,init){
 async function sendPushAll(title,message,meta){
   var cfg=pushCfg(),jobs=[];
   meta=meta||{};
+  if(String(cfg.lineChannelToken||"").trim()&&String(cfg.lineTargetId||"").trim()){
+    jobs.push({label:"LINE",run:function(){return pushFetch("https://api.line.me/v2/bot/message/push",
+      {method:"POST",headers:{"Content-Type":"application/json",
+        "Authorization":"Bearer "+String(cfg.lineChannelToken).trim()},
+       body:JSON.stringify({to:String(cfg.lineTargetId).trim(),
+         messages:[{type:"text",text:("【慧眼識患・"+title+"】\n"+message).slice(0,4900)}]})})}});
+  }
+  if(String(cfg.emailApiKey||"").trim()&&String(cfg.emailFrom||"").trim()&&String(cfg.emailTo||"").trim()){
+    var emailTo=String(cfg.emailTo).split(/[,;]/).map(function(x){return x.trim()}).filter(Boolean);
+    jobs.push({label:"Email",run:function(){return pushFetch("https://api.resend.com/emails",
+      {method:"POST",headers:{"Content-Type":"application/json",
+        "Authorization":"Bearer "+String(cfg.emailApiKey).trim()},
+       body:JSON.stringify({from:String(cfg.emailFrom).trim(),to:emailTo,
+         subject:"【慧眼識患・"+title+"】",text:message})})}});
+  }
   if(String(cfg.ntfyTopic||"").trim()){
     var server=String(cfg.ntfyServer||"https://ntfy.sh").trim().replace(/\/+$/,"");
     var nh={"Content-Type":"application/json"};
@@ -564,13 +615,22 @@ async function sendPushAll(title,message,meta){
        body:JSON.stringify({chat_id:String(cfg.telegramChatId).trim(),
          text:"【慧眼識患・"+title+"】\n"+message})})}});
   }
+  if(meta.onlyChannel)jobs=jobs.filter(function(j){return j.label===meta.onlyChannel});
   if(!jobs.length)return[];
   var settled=await Promise.allSettled(jobs.map(function(j){return j.run()}));
-  return settled.map(function(r,i){
-    if(r.status==="fulfilled"&&r.value.ok)return jobs[i].label+" 推播成功";
-    if(r.status==="fulfilled")return jobs[i].label+" 推播失敗（HTTP "+r.value.status+"）";
-    return jobs[i].label+" 推播失敗（"+(r.reason&&r.reason.name==="AbortError"?"連線逾時":
-      (r.reason&&r.reason.message?r.reason.message:"連線錯誤"))+"）";});
+  var results=settled.map(function(r,i){
+    if(r.status==="fulfilled"&&r.value.ok)return{label:jobs[i].label,ok:true,text:jobs[i].label+" 推播成功"};
+    if(r.status==="fulfilled")return{label:jobs[i].label,ok:false,
+      text:jobs[i].label+" 推播失敗（HTTP "+r.value.status+"）"};
+    return{label:jobs[i].label,ok:false,text:jobs[i].label+" 推播失敗（"+
+      (r.reason&&r.reason.name==="AbortError"?"連線逾時":
+      (r.reason&&r.reason.message?r.reason.message:"連線錯誤"))+"）"};});
+  if(!meta.noRecord){
+    results.forEach(function(r){
+      recordDelivery(r.label,title,message,meta,r.ok?"sent":"failed",r.ok?"":r.text)});
+    saveState();
+  }
+  return results.map(function(r){return r.text});
 }
 /* 本機新產生的站內通知 → 外部推播（合併 1.5 秒內的連續通知，逐則送出上限 5 則）。
    儲存失敗回滾的通知已不在台賬中，送出前再核對，避免推播不存在的案件。 */
@@ -595,7 +655,7 @@ async function flushExternalPush(){
       tag:n.title.indexOf("結案")>=0?"white_check_mark":"warning"});
   }
   if(list.length>5)
-    await sendPushAll("另有 "+(list.length-5)+" 則新通知","請開啟慧眼識患通知中心查看。",{});
+    await sendPushAll("另有 "+(list.length-5)+" 則新通知","請開啟慧眼識患通知中心查看。",{event:"notification"});
 }
 function deviceNotifyReady(){
   return pushCfg().deviceNotify&&typeof Notification!=="undefined"&&
@@ -688,7 +748,9 @@ function notifyHazard(h,role,name,title,titleText,message){
 function unreadNotifications(){return S.notifications.filter(function(n){return !n.readAt})}
 var LOGIN_ROLES=[["通報","通報人員","canReport"],["維修","維修人員","canRepair"],["主管","主管","canConfirm"]];
 function myIdentity(){try{var raw=localStorage.getItem(LS_ME)||"";if(!raw)return{role:"",name:"",title:"",department:""};
-  try{var d=JSON.parse(raw);if(d&&d.role&&d.name)return{role:d.role,name:d.name,title:d.title||"",department:d.department||""}}catch(e){}
+  try{var d=JSON.parse(raw);if(d&&d.role&&d.name)return{role:d.role,name:d.name,title:d.title||"",
+    department:d.department||"",account:!!d.account,username:d.username||"",
+    personId:d.personId||null,tenantId:d.tenantId||null,isAdmin:!!d.isAdmin}}catch(e){}
   var o=decodePerson(raw);return{role:o.name?"通報":"",name:o.name,title:o.title,department:""}}catch(e){return{role:"",name:"",title:"",department:""}}}
 function saveIdentity(me){localStorage.setItem(LS_ME,JSON.stringify(me));
   if(me.role==="通報"&&!draft.reporter){draft.reporter=me.name;draft.reporterTitle=me.title;if(me.department&&!draft.department)draft.department=me.department}}
@@ -705,6 +767,7 @@ function myTodos(me){me=me||myIdentity();if(!me.name)return[];
     if(me.role==="主管")return h.workflow==="主管"&&(!h.supervisorName||h.supervisorName===me.name);
     return false})}
 function unreadForMe(){var me=myIdentity();var u=unreadNotifications();
+  if(accountsEnabled()&&!accountIdentity()&&!adminLoggedIn())return[];
   return me.name?u.filter(function(n){return notificationForMe(n,me)}):u}
 var loginForm={role:"通報",person:"",name:"",title:"",department:"",error:"",open:false};
 function identityHtml(){
@@ -713,12 +776,23 @@ function identityHtml(){
     var todos=myTodos(me),un=unreadForMe().length;
     return '<section class="login-card"><h3>'+LOGIN_ICON+'目前登入</h3>'+
     '<p class="login-desc">'+esc(roleLabel(me.role))+'・'+esc(personLabel(me.name,me.title))+(me.department?'・'+esc(me.department):'')+
+    (me.account?'・帳號 '+esc(me.username)+'（已驗證）':'')+
     '<br>我的待辦 '+todos.length+' 條・我的未讀通知 '+un+' 則（依角色過濾，隨即時同步自動更新）</p>'+
     '<div class="role-caps">'+LOGIN_ROLES.map(function(x){
       return '<button type="button" data-login-role="'+x[0]+'" aria-pressed="'+(me.role===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'+
     '<div class="btnrow"><button type="button" class="btn" id="id-switch">切換身分</button>'+
     '<button type="button" class="btn" id="id-logout">登出</button>'+
     '<button type="button" class="btn" data-go2="notifications">我的通知</button></div></section>';
+  }
+  if(accountsEnabled()&&(!accountIdentity()||loginForm.open)){
+    var ah='<section class="login-card"><h3>'+LOGIN_ICON+'帳號登入（'+esc(currentTenant().name)+'）</h3>'+
+      '<p class="login-desc">本院區已啟用真帳號：請以管理員在名冊設定的帳號密碼登入。同仁只看自己的案件，主管看全院。</p>'+
+      '<div class="login-form"><div class="grid g2">'+
+      '<label class="f"><span>帳號</span><input type="text" id="acct-username" autocomplete="username" placeholder="管理員設定的帳號" value="'+esc(loginForm.username||"")+'"></label>'+
+      '<label class="f"><span>密碼</span><input type="password" id="acct-password" autocomplete="current-password" placeholder="登入密碼"></label></div>';
+    if(loginForm.error)ah+='<p class="msg err on" role="alert">'+esc(loginForm.error)+'</p>';
+    ah+='<button type="button" class="login-cta" id="acct-login">'+LOGIN_ICON+'以帳號登入</button></div></section>';
+    return ah;
   }
   var roleKey=(LOGIN_ROLES.find(function(x){return x[0]===loginForm.role})||[])[2];
   var opts=S.personnel.filter(function(p){return p.active&&p[roleKey]});
@@ -750,6 +824,26 @@ function homeTodosHtml(){
   return h;
 }
 function bindIdentity(){
+  var acctBtn=$("acct-login");
+  if(acctBtn)acctBtn.addEventListener("click",async function(){
+    var username=val("acct-username").trim(),password=val("acct-password");
+    loginForm.username=username;
+    if(!username||!password){loginForm.error="請輸入帳號與密碼。";render();return}
+    try{
+      var r=await verifyAccount(username,password);
+      if(r.error){loginForm.error=r.error;render();return}
+      var person=S.personnel.find(function(p){return p.username===username&&p.active});
+      if(!person){loginForm.error="帳號已停用或名冊無此人員，請聯絡管理員。";render();return}
+      var role=person.canConfirm?"主管":person.canRepair?"維修":"通報";
+      saveIdentity({role:role,name:person.name,title:person.title,department:person.department,
+        account:true,username:username,personId:person.id,tenantId:currentTenantId(),isAdmin:!!person.isAdmin});
+      loginForm.open=false;loginForm.error="";notifFilter="mine";
+      writeAudit("帳號登入",person.name+"（"+username+"）以"+roleLabel(role)+"登入",null);
+      saveState();
+      toast("已登入："+personLabel(person.name,person.title)+"（"+roleLabel(role)+"）");
+      renderNav();render();
+    }catch(e){loginForm.error=e.message;render()}
+  });
   document.querySelectorAll("[data-login-role]").forEach(function(b){b.addEventListener("click",function(){
     var me=myIdentity();
     if(me.name&&!loginForm.open&&b.getAttribute("data-login-role")!==me.role){
@@ -759,7 +853,10 @@ function bindIdentity(){
   var ex=$("login-expand");if(ex)ex.addEventListener("click",function(){loginForm.open=true;render();
     var n=$("login-name");if(n)n.focus()});
   var sw=$("id-switch");if(sw)sw.addEventListener("click",function(){var me=myIdentity();loginForm={role:me.role||"通報",person:"",name:"",title:"",department:"",error:"",open:true};render()});
-  var lo=$("id-logout");if(lo)lo.addEventListener("click",function(){clearIdentity();loginForm.open=false;toast("已登出");renderNav();render()});
+  var lo=$("id-logout");if(lo)lo.addEventListener("click",function(){
+    var me=myIdentity();
+    if(me.account){writeAudit("帳號登出",me.name+" 登出",null);saveState()}
+    clearIdentity();loginForm.open=false;toast("已登出");renderNav();render()});
   var ca=$("login-cancel");if(ca)ca.addEventListener("click",function(){loginForm.open=false;render()});
   var goBtn=$("login-go");if(goBtn)goBtn.addEventListener("click",function(){
     var pv=val("login-person"),name=val("login-name").trim(),title=val("login-title").trim(),dept=val("login-dept");
@@ -790,6 +887,14 @@ function riskChip(r){var c=r==="高"?"high":r==="中"?"mid":"low";
   return '<span class="chip '+c+'">▲ '+esc(r)+'風險</span>'}
 function wfChip(w){return '<span class="chip '+(WF_CLASS[w]||"manual")+'">'+esc(WF_LABEL[w]||w)+'</span>'}
 function deptOptions(value,emptyLabel){
+  var custom=customDepartments();
+  if(custom){
+    var ch='<option value="">'+esc(emptyLabel||"請選擇科室單位")+'</option>';
+    if(value&&custom.indexOf(value)<0)
+      ch+='<option value="'+esc(value)+'" selected>'+esc(value)+'（自填）</option>';
+    custom.forEach(function(u){ch+='<option value="'+esc(u)+'"'+(u===value?" selected":"")+'>'+esc(u)+'</option>'});
+    return ch;
+  }
   var h='<option value="">'+esc(emptyLabel||"請選擇科室單位（52 個）")+'</option>';
   if(value&&ALL_DEPARTMENTS.indexOf(value)<0)
     h+='<option value="'+esc(value)+'" selected>'+esc(value)+'（自填）</option>';
@@ -818,7 +923,7 @@ function personOptions(role,name,title,emptyLabel){
 }
 function decodePerson(v){var a=String(v||"").split("\u0001");return{name:a[0]||"",title:a[1]||""}}
 function stats(){
-  var h=S.hazards;
+  var h=visibleHazards();
   function n(f){return h.filter(f).length}
   return{total:h.length,
     reported:n(function(x){return x.workflow==="通報"}),
@@ -830,7 +935,7 @@ function stats(){
     newThisWeek:n(function(x){return Date.now()-new Date(x.createdAt).getTime()<=7*86400000}),
     closeRate:h.length?Math.round(h.filter(function(x){return x.workflow==="已結案"}).length/h.length*100)+"%":"—"};
 }
-function sortedHazards(){return S.hazards.slice().sort(function(a,b){
+function sortedHazards(){return visibleHazards().slice().sort(function(a,b){
   return String(b.createdAt).localeCompare(String(a.createdAt))||b.id-a.id})}
 function sortHazards(rows,sort){
   var rank={"高":0,"中":1,"低":2},r=rows.slice();
@@ -864,7 +969,7 @@ function filterRange(){
 }
 function filteredHazards(){
   var r=filterRange(),kw=F.keyword.trim().toLowerCase();
-  return sortHazards(S.hazards.filter(function(h){
+  return sortHazards(visibleHazards().filter(function(h){
     var t=new Date(h.createdAt).getTime();
     if(r[0]!=null&&t<r[0])return false;
     if(r[1]!=null&&t>r[1])return false;
@@ -901,13 +1006,13 @@ function filterBarHtml(){
   h+='<select id="f-status" aria-label="依整改狀態篩選"><option value="">全部狀態</option>'+
      STATUSES.map(function(s){return '<option value="'+s+'"'+(F.status===s?" selected":"")+'>'+s+'</option>'}).join("")+'</select>';
   h+='<select id="f-cat" aria-label="依類別篩選"><option value="">全部類別</option>'+
-     CATEGORIES.map(function(c){return '<option value="'+c+'"'+(F.category===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select>';
+     categories().map(function(c){return '<option value="'+c+'"'+(F.category===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select>';
   h+='<button type="button" class="pill" id="f-overdue" aria-pressed="'+F.overdueOnly+'"'+
      (F.overdueOnly?' style="background:var(--high);color:#fff;border-color:var(--high)"':' style="color:var(--high);border-color:var(--high)"')+'>只看逾期</button>';
   h+='<select id="f-sort" aria-label="排序方式">'+
      [["newest","最新優先"],["oldest","最舊優先"],["risk","風險優先"],["overdue","逾期優先"]]
      .map(function(o){return '<option value="'+o[0]+'"'+(F.sort===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select>';
-  h+='</div><p class="hint" style="margin:8px 0 0">逾期判準：高風險 3 天、中風險 7 天、低風險 14 天內未結案即逾期。關鍵詞可搜尋通報／維修／主管的姓名與職稱。</p></div>';
+  h+='</div><p class="hint" style="margin:8px 0 0">逾期判準：'+slaText()+'內未結案即逾期。關鍵詞可搜尋通報／維修／主管的姓名與職稱。</p></div>';
   return h;
 }
 function bindFilters(rerender){
@@ -960,6 +1065,7 @@ function render(){
   else if(view==="roster")m.innerHTML=rosterHtml(),bindRoster();
   else if(view==="notifications")m.innerHTML=notificationsHtml(),bindNotifications();
   else if(view==="desktop")m.innerHTML=desktopHtml(),bindDesktop();
+  else if(view==="commercial")m.innerHTML=commercialHtml(),bindCommercial();
   else m.innerHTML=settingsHtml(),bindSettings();
   document.querySelectorAll("[data-open-hazard]").forEach(function(el){
     el.addEventListener("click",function(){openDetail(Number(el.getAttribute("data-open-hazard")))})});
@@ -968,7 +1074,7 @@ function render(){
 }
 /* ================= 首頁 ================= */
 function homeHtml(){
-  var st=stats(),recent=sortedHazards().slice(0,5),cfg=aiCfg();
+  var st=stats(),recent=sortedHazards().slice(0,5),cfg=effectiveAiCfg();
   var h='<section class="sync-card" role="status"><h3><span class="sync-dot" data-sync-dot></span><span data-sync-title>即時同步啟動中…</span></h3>'+
     '<p data-sync-detail>開啟自動下載・變更自動上傳・每 10 秒自動更新</p></section>';
   h+=identityHtml();
@@ -986,7 +1092,7 @@ function homeHtml(){
   var unread=unreadForMe().length;
   if(unread>0)h+='<button type="button" class="alertbar" style="border-color:var(--accent);background:var(--surface);color:var(--text)" data-go2="notifications">通知中心有 '+unread+' 則未讀（維修／主管／通報），點此查看</button>';
   if(st.overdue>0)h+='<button type="button" class="alertbar" id="home-overdue">有 '+st.overdue+
-    ' 條隱患已逾期未結案（高 3 天／中 7 天／低 14 天），點此優先處理</button>';
+    ' 條隱患已逾期未結案（'+slaText()+'），點此優先處理</button>';
   h+='<div class="btnrow"><button type="button" class="btn primary big" data-go2="capture" style="flex:1;min-width:220px">拍照識別隱患</button>'+
      '<button type="button" class="btn big" data-go2="ledger" style="flex:1;min-width:180px">查看隱患台賬</button></div>';
   h+='<div class="grid g2" style="margin-top:14px">'+
@@ -995,7 +1101,10 @@ function homeHtml(){
     '<div class="btnrow"><button type="button" class="btn" data-go2="roster">管理名冊</button></div></div>'+
     '<div class="panel" style="margin:0"><h3>電腦下載與備份</h3><p class="hint">電腦端表格篩選、匯出 CSV／Excel、列印；即時同步自動進行，JSON 備份與同步設定在設定頁。</p>'+
     '<div class="btnrow"><button type="button" class="btn" data-go2="desktop">電腦下載</button>'+
-    '<button type="button" class="btn" data-go2="settings">設定・同步</button></div></div></div>';
+    '<button type="button" class="btn" data-go2="settings">設定・同步</button></div></div>'+
+    '<div class="panel" style="margin:0"><h3>商用管理</h3><p class="hint">目前租戶：'+esc(currentTenant().name)+
+    '。真帳號與租戶隔離、組織客製、AI 用量、備份、推播紀錄、稽核與月報。</p>'+
+    '<div class="btnrow"><button type="button" class="btn ink" data-go2="commercial">商用管理</button></div></div></div>';
   h+='<h2 class="sec" style="margin-top:22px">最近記錄</h2>';
   h+=recent.length?recent.map(hazardRowHtml).join(""):
     '<div class="empty"><b>尚無記錄</b>巡查時拍下現場照片，AI 幫你列出隱患並保存到台賬；無裝置端 AI 與 Key 也可手工補錄。</div>';
@@ -1013,7 +1122,7 @@ var draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",r
   assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,busyLabel:"",error:"",msg:"",aiSource:""};
 function captureHtml(){
   var _me=myIdentity();if(_me.role==="通報"&&!draft.reporter){draft.reporter=_me.name;draft.reporterTitle=_me.title;if(_me.department&&!draft.department)draft.department=_me.department}
-  var cfg=aiCfg(),checked=draft.items.filter(function(i){return i.checked}).length;
+  var cfg=effectiveAiCfg(),checked=draft.items.filter(function(i){return i.checked}).length;
   var h='<h2 class="sec">識別與記錄</h2><p class="sub">上傳現場照片（最多 '+MAX_PHOTOS+
     ' 張），AI 列出可見隱患後逐條確認保存；支援裝置端 AI 時照片加入後自動在本機判斷，無裝置端 AI 時改用自備雲端 Key，皆無時手工補錄。</p>';
   h+='<section aria-label="現場照片"><h3 style="margin:0 0 8px">現場照片 <span class="hint">'+draft.photos.length+"/"+MAX_PHOTOS+' 張</span></h3>';
@@ -1088,7 +1197,7 @@ function itemHtml(it){
     '<span style="flex:1"></span><button type="button" class="btn" data-rm-item="'+it.key+'" aria-label="移除條目">刪除</button></div>'+
     '<label class="f" style="margin-top:8px"><span>隱患名稱</span><input type="text" data-it="title" placeholder="例如：配電箱前堆放雜物" value="'+esc(it.title)+'"></label>'+
     '<div class="grid g2" style="margin-top:10px">'+
-      '<label class="f"><span>類別</span><select data-it="category">'+CATEGORIES.map(function(c){
+      '<label class="f"><span>類別</span><select data-it="category">'+categories().map(function(c){
         return '<option value="'+c+'"'+(it.category===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select></label>'+
       '<div><span style="font-size:13.5px;font-weight:700;display:block;margin-bottom:5px">風險等級</span>'+
       '<div class="riskseg" role="group" aria-label="風險等級">'+RISKS.map(function(r){
@@ -1120,7 +1229,7 @@ function bindCapture(){
   if(rn)rn.addEventListener("input",function(){draft.reporter=rn.value;draft.reporterTitle=""});
   var idb=$("btn-identify");if(idb)idb.addEventListener("click",function(){identify(false)});
   $("btn-manual").addEventListener("click",function(){syncCaptureForm();
-    draft.items.push({key:uid(),title:"",description:"",category:"其他",riskLevel:"中",
+    draft.items.push({key:uid(),title:"",description:"",category:(categories().indexOf("其他")>=0?"其他":categories()[0]),riskLevel:"中",
       suggestion:"",source:"manual",checked:true});render()});
   document.querySelectorAll("[data-item]").forEach(function(box){
     var it=draft.items.find(function(x){return x.key===box.getAttribute("data-item")});
@@ -1168,7 +1277,7 @@ function aiPrompt(){
     "請仔細檢視這些現場照片，找出照片中實際可見的職業安全衛生隱患。\n"+(ctx?ctx+"\n":"")+
     "要求：\n1. 只列照片中看得到的問題，不要臆測畫面外的狀況；看不清楚的不要硬湊。\n"+
     "2. 每條隱患寫清楚：名稱、具體描述（什麼東西、在畫面什麼位置、問題在哪）、類別、風險等級、具體可執行的整改建議、你的把握程度。\n"+
-    "3. 類別只能是："+CATEGORIES.join("、")+"。風險等級與把握程度只能是：高、中、低。\n"+
+    "3. 類別只能是："+categories().join("、")+"。風險等級與把握程度只能是：高、中、低。\n"+
     "4. 風險判準：高＝可能立即造成重傷或火災觸電等嚴重事故；中＝可能造成受傷或違規，需限期改善；低＝輕微缺失或管理面改善事項。\n"+
     "5. 同一問題在多張照片出現時合併為一條，描述中註明。\n"+
     "6. 若沒有明顯隱患，hazards 回空陣列，並在 summary 說明你看到的現場狀況。\n"+
@@ -1184,7 +1293,7 @@ function parseAiJson(text){
   return{summary:String(d.summary||""),hazards:hazards.map(function(h){
     return{key:uid(),title:String(h.title||"").slice(0,120),
       description:String(h.description||"").slice(0,1000),
-      category:CATEGORIES.indexOf(h.category)>=0?h.category:"其他",
+      category:categories().indexOf(h.category)>=0?h.category:(categories().indexOf("其他")>=0?"其他":categories()[0]),
       riskLevel:RISKS.indexOf(h.riskLevel)>=0?h.riskLevel:"中",
       suggestion:String(h.suggestion||"").slice(0,1000),
       confidence:RISKS.indexOf(h.confidence)>=0?h.confidence:"中",
@@ -1225,7 +1334,7 @@ async function identifyCloud(cfg){
 async function identify(auto){
   if(draft.busy||!draft.photos.length)return;
   syncCaptureForm();
-  var cfg=aiCfg();
+  var cfg=effectiveAiCfg();
   draft.busy=true;draft.error="";draft.busyLabel="正在偵測裝置端 AI…";render();
   try{
     var st=await checkDeviceAi();
@@ -1250,16 +1359,21 @@ async function identify(auto){
       /* 無裝置端 AI 時不自動把照片送雲端，避免未預期費用與外送 */
       draft.busy=false;draft.busyLabel="";render();return;
     }else if(aiReady(cfg)){
-      draft.busyLabel="雲端 "+aiProviderLabel(cfg.provider)+" 正在識別隱患…";
+      if(aiLimitReached())throw new Error("本月 AI 識別已達上限 "+org().aiMonthlyLimit+
+        " 次（商用管理可調整上限），請改手工補錄或聯絡管理員。");
+      draft.busyLabel=(cfg.unified?"統一 API ":"雲端 ")+aiProviderLabel(cfg.provider)+" 正在識別隱患…";
       render();
       text=await identifyCloud(cfg);
-      source="雲端 "+aiProviderLabel(cfg.provider)+"（此裝置無裝置端 AI）";
+      source=(cfg.unified?"統一 API ":"雲端 ")+aiProviderLabel(cfg.provider)+"（此裝置無裝置端 AI）";
     }else{
       throw new Error("此裝置無裝置端 AI，雲端 "+aiProviderLabel(cfg.provider)+
         " 尚未設定・不可用：請到「設定・同步」填自己的 Key"+
         (cfg.provider==="meta"?"與 Llama API 位址":"")+"，或手工補錄。");
     }
     var out=parseAiJson(text);
+    if(source.indexOf("裝置端")<0)recordAiUsage(source,cfg.provider); /* 裝置端免費，不計用量 */
+    writeAudit("AI 識別",source+"・識別 "+out.hazards.length+" 條",null);
+    saveState();
     draft.summary=out.summary;draft.aiSource=source;
     draft.items=out.hazards.concat(draft.items.filter(function(i){return i.source==="manual"}));
     if(!out.hazards.length)toast("AI 未發現明顯隱患，可手工補錄");
@@ -1269,6 +1383,8 @@ async function identify(auto){
 }
 function saveDraft(){
   syncCaptureForm();
+  if(accountsEnabled()&&!accountIdentity()){
+    draft.msg="本院區已啟用真帳號：請先回首頁以帳號密碼登入再保存。";render();return}
   var items=draft.items.filter(function(i){return i.checked});
   if(!items.length){draft.msg="請至少勾選或補錄一條隱患再保存。";render();return}
   var bad=items.find(function(i){return !i.title.trim()});
@@ -1285,7 +1401,8 @@ function saveDraft(){
       reporter:draft.reporter.trim(),reporterTitle:draft.reporterTitle,
       assigneeName:draft.assignee.name,assigneeTitle:draft.assignee.title,
       supervisorName:draft.supervisor.name,supervisorTitle:draft.supervisor.title,
-      confirmedAt:null,note:draft.note.trim(),photoIds:photoIds.slice(),
+      confirmedAt:null,approvals:0,requiredApprovals:Math.min(3,Math.max(1,Number(org().signoffLevels)||1)),
+      note:draft.note.trim(),photoIds:photoIds.slice(),
       createdAt:now,updatedAt:now};
     S.hazards.push(created);
     notifyHazard(created,"維修",created.assigneeName,created.assigneeTitle,
@@ -1293,10 +1410,12 @@ function saveDraft(){
       "「"+created.title+"」"+(created.department?"（"+created.department+"）":"")+
       (created.assigneeName?"已指派給你維修。":"尚未指派維修負責人，請維修人員認領處理。"));
   });
+  writeAudit("保存隱患","保存 "+items.length+" 條隱患（"+(draft.department||"未填科室")+"）",null);
   if(!saveState()){
     /* 空間不足時回滾，避免畫面與本機不一致 */
     S.hazards=S.hazards.slice(0,S.hazards.length-items.length);
     S.notifications.length=notifBefore;
+    S.audit.length=Math.max(0,S.audit.length-1);
     photoIds.forEach(function(id){delete S.photos[id]});
     draft.msg="本機儲存空間不足，未保存。請先匯出 JSON 備份、刪除舊記錄或減少照片後再試。";
     render();return;
@@ -1341,10 +1460,25 @@ function bindLedger(){
 /* ================= 詳情（流程分類／指派／編輯／刪除） ================= */
 var detailId=null,detailEditing=false,detailConfirmDelete=false;
 function findHazard(id){return S.hazards.find(function(h){return h.id===id})}
-function openDetail(id){detailId=id;detailEditing=false;detailConfirmDelete=false;renderDetail()}
+function openDetail(id){
+  if(accountsEnabled()&&!canSeeAll()&&!visibleHazards().some(function(h){return h.id===id})){
+    toast("此案件不在你的可見範圍（同仁只看自己的，主管看全院）");return}
+  detailId=id;detailEditing=false;detailConfirmDelete=false;renderDetail()}
 function closeDetail(){detailId=null;$("modal").classList.remove("on");render()}
 function updateHazard(h,patch){
   var prevWf=h.workflow,prevAssignee=h.assigneeName,prevSupervisor=h.supervisorName;
+  var signoffNote="";
+  if(patch.workflow==="已結案"&&prevWf!=="已結案"){
+    var required=Math.min(3,Math.max(1,Number(h.requiredApprovals)||1));
+    var approvals=(Number(h.approvals)||0)+1;
+    h.approvals=approvals;h.requiredApprovals=required;
+    if(approvals<required){
+      patch=Object.assign({},patch,{workflow:"主管"});
+      signoffNote="簽核第 "+approvals+"/"+required+" 層完成，尚待下一層主管確認";
+    }
+  }else if(patch.workflow!==undefined&&patch.workflow!=="已結案"&&patch.workflow!=="主管"){
+    h.approvals=0;
+  }
   Object.assign(h,patch);
   h.status=STATUS_BY_WF[h.workflow]||h.status;
   h.confirmedAt=h.workflow==="已結案"?(h.confirmedAt||new Date().toISOString()):null;
@@ -1357,7 +1491,8 @@ function updateHazard(h,patch){
       x.updatedAt=h.updatedAt}});
   if(patch.workflow!==undefined&&patch.workflow!==prevWf){
     if(h.workflow==="主管")notifyHazard(h,"主管",h.supervisorName,h.supervisorTitle,
-      "維修完成，待主管確認","「"+h.title+"」已推進到主管，請確認整改並結案。");
+      signoffNote?"簽核待下一層":"維修完成，待主管確認",
+      "「"+h.title+"」"+(signoffNote?signoffNote+"，請下一層主管確認。":"已推進到主管，請確認整改並結案。"));
     else if(h.workflow==="已結案")notifyHazard(h,"通報",h.reporter,h.reporterTitle,
       "主管已確認結案","「"+h.title+"」已由主管確認結案。");
     else if(h.workflow==="維修")notifyHazard(h,"維修",h.assigneeName,h.assigneeTitle,
@@ -1370,6 +1505,8 @@ function updateHazard(h,patch){
     if(patch.supervisorName!==undefined&&patch.supervisorName&&patch.supervisorName!==prevSupervisor)
       notifyHazard(h,"主管",h.supervisorName,h.supervisorTitle,"已指派你擔任主管","「"+h.title+"」已指派給你確認結案。");
   }
+  writeAudit(signoffNote?"主管簽核":"更新隱患",
+    "「"+h.title+"」"+(signoffNote?"・"+signoffNote:"・流程 "+WF_LABEL[h.workflow]),h.id);
   saveState();renderNav();
 }
 function renderDetail(){
@@ -1386,7 +1523,7 @@ function renderDetail(){
      '<span>'+(h.source==="ai"?"AI識別":"手工補錄")+'</span>'+
      (h.reporter?'<span>通報人：'+esc(personLabel(h.reporter,h.reporterTitle))+'</span>':"")+'</p>';
   if(overdueDays(h)>0)s+='<p class="msg err on" role="alert">已逾期 '+overdueDays(h)+' 天（'+
-    esc(h.riskLevel)+'風險應於 '+SLA_DAYS[h.riskLevel]+' 天內結案），請優先處理</p>';
+    esc(h.riskLevel)+'風險應於 '+slaDays()[h.riskLevel]+' 天內結案），請優先處理</p>';
   if(!detailEditing){
     if(h.department||h.location)
       s+='<p>地點：'+esc([h.department,h.location].filter(Boolean).join("・"))+'</p>';
@@ -1399,6 +1536,13 @@ function renderDetail(){
     if(h.description)s+='<h4>隱患描述</h4><p style="white-space:pre-wrap">'+esc(h.description)+'</p>';
     if(h.suggestion)s+='<h4>整改建議</h4><p style="white-space:pre-wrap">'+esc(h.suggestion)+'</p>';
     if(h.note)s+='<h4>現場補充</h4><p style="white-space:pre-wrap">'+esc(h.note)+'</p>';
+    s+='<p class="hint">主管簽核：<b>'+(h.approvals||0)+'/'+(h.requiredApprovals||1)+' 層</b>'+
+       ((h.requiredApprovals||1)>1?"（多層簽核，未滿層留在待主管）":"")+'</p>';
+    var trail=(S.audit||[]).filter(function(e){return e.hazardId===h.id});
+    if(trail.length)s+='<h4>稽核時間線</h4>'+trail.map(function(e){
+      return '<p class="hint" style="margin:4px 0"><b>'+fmtDT(e.createdAt)+'</b>・'+
+        esc(e.actorName)+'（'+esc(e.actorRole||"—")+'）'+esc(e.action)+
+        (e.detail?"："+esc(e.detail):"")+'</p>'}).join("");
     s+='<h4>處理流程：通報 → 維修 → 主管 → 已結案</h4><div class="wfgrid" role="group" aria-label="處理流程分類">'+
        WORKFLOWS.map(function(w){return '<button type="button" data-d-wf="'+w+'" aria-pressed="'+(h.workflow===w)+'">'+WF_LABEL[w]+'</button>'}).join("")+'</div>';
     s+='<div class="grid g2" style="margin-top:14px">'+
@@ -1409,7 +1553,7 @@ function renderDetail(){
   }else{
     s+='<div class="grid" style="margin-top:10px">'+
       '<label class="f"><span>隱患名稱</span><input type="text" id="d-title" value="'+esc(h.title)+'"></label>'+
-      '<div class="grid g2"><label class="f"><span>類別</span><select id="d-cat">'+CATEGORIES.map(function(c){
+      '<div class="grid g2"><label class="f"><span>類別</span><select id="d-cat">'+categories().map(function(c){
         return '<option value="'+c+'"'+(h.category===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select></label>'+
       '<label class="f"><span>風險等級</span><select id="d-risk">'+RISKS.map(function(r){
         return '<option value="'+r+'"'+(h.riskLevel===r?" selected":"")+'>'+r+'風險</option>'}).join("")+'</select></label></div>'+
@@ -1460,6 +1604,7 @@ function renderDetail(){
   var dn=$("d-del-no");if(dn)dn.addEventListener("click",function(){detailConfirmDelete=false;renderDetail()});
   var dy=$("d-del-yes");
   if(dy)dy.addEventListener("click",function(){
+    writeAudit("刪除隱患","刪除「"+h.title+"」",h.id);
     var photoIds=(h.photoIds||[]).slice();
     S.hazards=S.hazards.filter(function(x){return x.id!==h.id});
     S.notifications=S.notifications.filter(function(n){return n.hazardId!==h.id});
@@ -1476,6 +1621,7 @@ var ROLE_PERMISSIONS=[["通報","拍照識別、保存隱患、被指派為通�
 function roleBadges(p){return[p.canReport?"通報":"",p.canRepair?"維修":"",
   p.canConfirm?"主管":"",p.isAdmin?"管理員":""].filter(Boolean)}
 function blankPerson(){return{id:null,name:"",title:"",department:"",extension:"",username:"",
+  email:"",lineUserId:"",newPassword:"",
   canReport:true,canRepair:false,canConfirm:false,isAdmin:false,active:true}}
 function rosterRows(){
   var kw=roster.keyword.trim().toLowerCase();
@@ -1496,7 +1642,13 @@ function personFormHtml(f){
     '<label class="f"><span>分機／聯絡方式</span><input type="text" id="r-ext" placeholder="例如：分機 1234" value="'+esc(f.extension)+'"></label>'+
     '<label class="f"><span>系統帳號（選填，填了即建立管理帳號）</span>'+
     '<input type="text" id="r-username" placeholder="例如：admin" autocomplete="off" spellcheck="false" value="'+esc(f.username||"")+'">'+
-    '<span class="hint">帳號不可與他人重複；留空表示只建名冊、不建帳號。管理員為唯一身分，登入密碼在本頁上方設定（本機雜湊保存）。</span></label>'+
+    '<span class="hint">帳號不可與他人重複；留空表示只建名冊、不建帳號。管理員為唯一身分。</span></label>'+
+    '<label class="f"><span>登入密碼（真帳號，至少 8 字元）</span>'+
+    '<input type="password" id="r-password" autocomplete="new-password" placeholder="'+
+      (f.username&&hasAccountPassword(f.username)?"已設定，留空不變更":"設定後同仁以帳號密碼登入")+'" value="'+esc(f.newPassword||"")+'">'+
+    '<span class="hint">密碼以 PBKDF2 雜湊只存本機、不進同步包與匯出檔；設定後啟用帳號登入與可見範圍驗證。</span></label>'+
+    '<label class="f"><span>Email</span><input type="email" id="r-email" placeholder="name@hospital.tw" value="'+esc(f.email||"")+'"></label>'+
+    '<label class="f"><span>LINE 使用者 ID</span><input type="text" id="r-line" placeholder="U…" value="'+esc(f.lineUserId||"")+'"></label>'+
     '</div><p style="font-weight:700;margin:14px 0 6px">可擔任角色（可複選）</p><div class="roles">'+
     [["canReport","通報"],["canRepair","維修"],["canConfirm","主管"],["isAdmin","管理員"]].map(function(x){
       var otherAdmin=x[0]==="isAdmin"?S.personnel.find(function(p){return p.isAdmin&&p.id!==f.id}):null;
@@ -1607,7 +1759,9 @@ function rosterHtml(){
   rows.forEach(function(p){
     h+='<div class="person"><div style="flex:1;min-width:0"><span class="nm">'+esc(personLabel(p.name,p.title))+'</span>'+
       (p.active?"":' <span class="chip manual">已停用</span>')+
-      '<div class="hint">'+esc([p.department,p.extension,p.username?"帳號 "+p.username:"未建帳號"].filter(Boolean).join("・")||"未填科室")+'</div>'+
+      '<div class="hint">'+esc([p.department,p.extension,p.username?"帳號 "+p.username:"未建帳號",
+        p.username&&hasAccountPassword(p.username)?"已設登入密碼":"",p.email,p.lineUserId?"LINE "+p.lineUserId:""]
+        .filter(Boolean).join("・")||"未填科室")+'</div>'+
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+roleBadges(p).map(function(b){
         return '<span class="chip '+(b==="管理員"?"ai":"manual")+'">'+b+'</span>'}).join("")+'</div></div>';
     if(roster.confirmDeleteId===p.id)
@@ -1627,6 +1781,8 @@ function syncPersonForm(){
   roster.form.name=val("r-name");roster.form.title=val("r-title");
   roster.form.department=val("r-pdept");roster.form.extension=val("r-ext");
   roster.form.username=val("r-username");
+  roster.form.email=val("r-email");roster.form.lineUserId=val("r-line");
+  roster.form.newPassword=val("r-password");
   var a=$("r-active");if(a)roster.form.active=a.checked;
 }
 function bindRoster(){
@@ -1684,7 +1840,7 @@ function bindRoster(){
     c.addEventListener("change",function(){syncPersonForm();
       roster.form[c.getAttribute("data-r-flag")]=c.checked;render()})});
   var sv=$("r-save");
-  if(sv)sv.addEventListener("click",function(){
+  if(sv)sv.addEventListener("click",async function(){
     syncPersonForm();var f=roster.form;
     if(!f.name.trim()){roster.error="請填寫姓名";render();return}
     if(!f.canReport&&!f.canRepair&&!f.canConfirm&&!f.isAdmin){
@@ -1700,6 +1856,13 @@ function bindRoster(){
       var dupe=S.personnel.find(function(p){return p.username===f.username&&p.id!==f.id});
       if(dupe){roster.error="帳號「"+f.username+"」已被 "+dupe.name+" 使用，請換一個帳號";render();return}
     }
+    f.email=(f.email||"").trim();f.lineUserId=(f.lineUserId||"").trim();
+    if(f.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)){
+      roster.error="Email 格式不正確";render();return}
+    if(f.newPassword&&!f.username){
+      roster.error="設定登入密碼需先填系統帳號";render();return}
+    if(f.newPassword&&f.newPassword.length<8){
+      roster.error="登入密碼至少 8 字元";render();return}
     f.name=f.name.trim();f.title=f.title.trim();f.extension=f.extension.trim();
     if(f.id){
       var i=S.personnel.findIndex(function(p){return p.id===f.id});
@@ -1709,13 +1872,21 @@ function bindRoster(){
       f.id=S.nextPersonId++;S.personnel.push(Object.assign({},f));
       toast("已將 "+f.name+" 加入名冊");
     }
+    var savedPerson=S.personnel.find(function(p){return p.id===f.id});
+    if(f.newPassword&&savedPerson){
+      try{await setAccountPassword(savedPerson,f.newPassword)}
+      catch(e){roster.error="密碼設定失敗："+e.message;render();return}
+    }
+    if(savedPerson)delete savedPerson.newPassword;
+    writeAudit("名冊異動",(f.id?"更新":"新增")+"人員 "+f.name+
+      (f.username?"（帳號 "+f.username+(f.newPassword?"，已設定登入密碼":"")+"）":""),null);
     roster.form=null;roster.error="";saveState();render()});
   var ca=$("r-cancel");
   if(ca)ca.addEventListener("click",function(){roster.form=null;roster.error="";render()});
   document.querySelectorAll("[data-r-edit]").forEach(function(b){
     b.addEventListener("click",function(){
       var p=S.personnel.find(function(x){return x.id===Number(b.getAttribute("data-r-edit"))});
-      if(p){roster.form=Object.assign({},p);roster.error="";render();window.scrollTo(0,0)}})});
+      if(p){roster.form=Object.assign({},p,{newPassword:""});roster.error="";render();window.scrollTo(0,0)}})});
   document.querySelectorAll("[data-r-del]").forEach(function(b){
     b.addEventListener("click",function(){
       roster.confirmDeleteId=Number(b.getAttribute("data-r-del"));render()})});
@@ -1734,13 +1905,13 @@ function bindRoster(){
 var notifFilter=myIdentity().name?"mine":"all";
 function notificationsHtml(){
   var me=myIdentity(),unread=unreadNotifications().length;
-  var rows=S.notifications.slice().sort(function(a,b){
+  var rows=(accountsEnabled()&&!canSeeAll()?S.notifications.filter(function(n){return notificationForMe(n,me)}):S.notifications).slice().sort(function(a,b){
     return String(b.createdAt).localeCompare(String(a.createdAt))||b.id-a.id});
   if(notifFilter==="unread")rows=rows.filter(function(n){return !n.readAt});
   else if(notifFilter==="mine")rows=rows.filter(function(n){return notificationForMe(n,me)});
   else if(notifFilter!=="all")rows=rows.filter(function(n){return n.role===notifFilter});
   var h='<h2 class="sec">通知中心</h2><p class="sub">新通報通知維修、維修完成通知主管、主管結案通知通報人。'+
-    '此為站內通知，LINE／簡訊／Email 外部推播尚未串接；通知隨即時同步自動更新，其他裝置開啟同一頁即可收到。</p>';
+    '站內通知之外可接 LINE 官方帳號／Email／ntfy／Webhook／Telegram 即時推播（設定・同步 D 區），送達紀錄在「商用管理」；簡訊未串接。通知隨即時同步自動更新。</p>';
   h+='<div class="panel"><div class="grid g2"><div><p style="margin:4px 0"><b>'+(me.name?esc(roleLabel(me.role))+"・"+esc(personLabel(me.name,me.title)):"尚未登入")+'</b></p><p class="hint">在首頁自選通報／維修／主管登入後，「我的」依角色過濾。</p><div class="btnrow"><button type="button" class="btn" data-go2="home">切換身分</button></div></div><div><p style="margin:4px 0"><b>未讀 '+unread+' 則</b>／共 '+S.notifications.length+' 則</p>'+
     '<div class="btnrow" style="margin-top:6px"><button type="button" class="btn" id="n-read-all" '+(unread?"":"disabled")+'>全部標為已讀</button>'+
     '<button type="button" class="btn" id="n-clear-read">清除已讀</button></div></div></div>';
@@ -1842,7 +2013,7 @@ function desktopHtml(){
       '<button type="button" class="btn primary" id="btn-print-exit">退出列印版面</button></div>';
   }
   h+='<div class="tblwrap" style="margin-top:14px"><div style="padding:12px 16px;border-bottom:1px solid var(--border)">'+
-     '<b>隱患台賬</b><div class="hint">共 '+rows.length+' 條'+(F.overdueOnly?"・只看逾期":"")+'・逾期判準高 3／中 7／低 14 天'+
+     '<b>隱患台賬</b><div class="hint">共 '+rows.length+' 條'+(F.overdueOnly?"・只看逾期":"")+'・逾期判準'+slaText()+
      (F.keyword?"・關鍵詞「"+esc(F.keyword)+"」":"")+'</div></div>';
   if(!rows.length){
     h+='<div class="empty" style="border:none"><b>查無符合條件的隱患</b>'+
@@ -1884,6 +2055,569 @@ function bindDesktop(){
   if(cf)cf.addEventListener("click",function(){
     F=emptyFilters();render()});
 }
+/* ================= 商用管理（v1.5.0 七項） =================
+   1 真帳號與租戶隔離 2 組織客製（科室／分類／SLA／簽核層級）
+   3 AI 統一 API 用量計費與上限 4 備份還原／匯出／刪除／保存期限
+   5 推播送達紀錄與失敗重送（含 LINE／Email） 6 稽核與月報 7 AI 責任條款
+   靜態公版無伺服器：帳號密碼雜湊與統一 API Key 只存本機、不進同步包與匯出檔；
+   租戶隔離為本機資料集隔離，正式多院區請每租戶改填自有同步專案，
+   不要共用公開預設專案。 */
+function defaultOrg(){return{departments:[],categories:[],slaDays:{"高":3,"中":7,"低":14},
+  signoffLevels:1,aiMonthlyLimit:0,aiUnitPriceCents:0,aiUnifiedEnabled:false,
+  aiUnifiedProvider:"gemini",aiUnifiedModel:"",retentionDays:0,backupEnabled:true,lastBackupAt:null}}
+function org(){if(!S.org||typeof S.org!=="object")S.org=defaultOrg();return S.org}
+function categories(){var c=org().categories;return c&&c.length?c:CATEGORIES}
+function slaDays(){var s=org().slaDays||{};return{"高":Number(s["高"])||3,"中":Number(s["中"])||7,"低":Number(s["低"])||14}}
+function slaText(){var s=slaDays();return "高 "+s["高"]+" 天／中 "+s["中"]+" 天／低 "+s["低"]+" 天"}
+function customDepartments(){var d=org().departments;return d&&d.length?d:null}
+/* ---- 租戶（組織／院區）隔離：每租戶一份獨立資料集 ---- */
+var TENANT_FIELDS=["hazards","personnel","photos","notifications","org","audit",
+  "pushDeliveries","aiUsage","nextId","nextPersonId","nextNotificationId",
+  "nextAuditId","nextDeliveryId","nextUsageId"];
+function currentTenantId(){
+  var id=Number(localStorage.getItem(LS_TENANT))||1;
+  return (S.tenants||[]).some(function(t){return t.id===id})?id:((S.tenants&&S.tenants[0])?S.tenants[0].id:1)}
+function currentTenant(){var id=currentTenantId();
+  return (S.tenants||[]).find(function(t){return t.id===id})||{id:1,code:"main",name:"預設院區",active:true}}
+function tenantSnapshot(){var o={};TENANT_FIELDS.forEach(function(k){o[k]=S[k]});return o}
+function stashCurrentTenant(){
+  if(!S.tenantSnapshots||typeof S.tenantSnapshots!=="object")S.tenantSnapshots={};
+  S.tenantSnapshots[currentTenantId()]=tenantSnapshot()}
+function loadTenantSnapshot(id){
+  var snap=(S.tenantSnapshots||{})[id];
+  var blank=blankState();
+  TENANT_FIELDS.forEach(function(k){S[k]=snap&&snap[k]!==undefined?snap[k]:blank[k]});
+  normalizeState()}
+function switchTenant(id){
+  if(id===currentTenantId())return;
+  stashCurrentTenant();
+  localStorage.setItem(LS_TENANT,String(id));
+  loadTenantSnapshot(id);
+  clearIdentity();loginForm.open=false;detailId=null;
+  writeAudit("切換租戶","切換到「"+currentTenant().name+"」（"+currentTenant().code+"）",null);
+  saveState();renderNav();render();
+  toast("已切換到租戶「"+currentTenant().name+"」，資料與其他租戶完全隔離")}
+function tenantCounts(t){
+  if(t.id===currentTenantId())return{hazards:S.hazards.length,personnel:S.personnel.length};
+  var snap=(S.tenantSnapshots||{})[t.id]||{};
+  return{hazards:(snap.hazards||[]).length,personnel:(snap.personnel||[]).length}}
+/* ---- 真帳號（本機密碼雜湊，管理員在名冊設定） ---- */
+function accountCreds(){try{var d=JSON.parse(localStorage.getItem(LS_ACCOUNTS)||"{}");
+  return d&&typeof d==="object"?d:{}}catch(e){return{}}}
+function saveAccountCreds(d){localStorage.setItem(LS_ACCOUNTS,JSON.stringify(d))}
+function tenantCreds(){var all=accountCreds();return all[currentTenantId()]||{}}
+function accountsEnabled(){return Object.keys(tenantCreds()).length>0}
+function hasAccountPassword(username){return !!tenantCreds()[username]}
+async function setAccountPassword(person,password){
+  var salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=150000;
+  var hash=await deriveHash(password,salt,iterations);
+  var all=accountCreds(),tid=currentTenantId();
+  if(!all[tid])all[tid]={};
+  all[tid][person.username]={salt:salt,hash:hash,iterations:iterations,failures:0,
+    lockedUntil:0,personId:person.id,name:person.name,updatedAt:new Date().toISOString()};
+  saveAccountCreds(all)}
+async function verifyAccount(username,password){
+  var all=accountCreds(),tid=currentTenantId(),cred=(all[tid]||{})[username];
+  if(!cred)return{error:"帳號不存在或尚未設定登入密碼，請聯絡管理員在名冊設定。"};
+  if(cred.lockedUntil>Date.now())return{error:"帳號已鎖定，請於 "+
+    Math.ceil((cred.lockedUntil-Date.now())/60000)+" 分鐘後再試。"};
+  var hash=await deriveHash(password,cred.salt,cred.iterations||150000);
+  if(hash===cred.hash){cred.failures=0;cred.lockedUntil=0;saveAccountCreds(all);return{ok:true,cred:cred}}
+  cred.failures=(cred.failures||0)+1;
+  if(cred.failures>=5){cred.lockedUntil=Date.now()+15*60000;cred.failures=0;saveAccountCreds(all);
+    return{error:"密碼錯誤已達 5 次，帳號鎖定 15 分鐘。"}}
+  saveAccountCreds(all);return{error:"密碼錯誤，還可嘗試 "+(5-cred.failures)+" 次。"}}
+function accountIdentity(){
+  var me=myIdentity();
+  return me.account&&me.tenantId===currentTenantId()?me:null}
+function canSeeAll(){
+  if(adminLoggedIn())return true;
+  var me=accountIdentity()||(!accountsEnabled()?myIdentity():null);
+  return !!(me&&me.role==="主管")}
+function visibleHazards(){
+  if(!accountsEnabled()||canSeeAll())return S.hazards;
+  var me=accountIdentity();
+  if(!me)return[];
+  return S.hazards.filter(function(h){
+    return h.reporter===me.name||h.assigneeName===me.name||h.supervisorName===me.name||
+      (me.role==="維修"&&h.workflow==="通報"&&!h.assigneeName)})}
+/* ---- 稽核紀錄 ---- */
+function actorInfo(){
+  var me=accountIdentity()||myIdentity();
+  if(me&&me.name)return{name:me.name,role:me.role||""};
+  if(adminLoggedIn()){var a=currentAdmin();return{name:a?a.name:"管理員",role:"管理員"}}
+  return{name:"未登入",role:""}}
+function writeAudit(action,detail,hazardId){
+  if(!Array.isArray(S.audit))S.audit=[];
+  var a=actorInfo();
+  S.audit.push({id:S.nextAuditId++,createdAt:new Date().toISOString(),
+    actorName:a.name,actorRole:a.role,action:action,detail:detail||"",
+    hazardId:hazardId||null});
+  if(S.audit.length>1000)S.audit=S.audit.slice(S.audit.length-1000)}
+/* ---- AI 統一 API 與用量 ---- */
+function unifiedCfg(){
+  try{var d=JSON.parse(localStorage.getItem(LS_UNIFIED)||"{}");
+    return (d&&d[currentTenantId()])||{}}catch(e){return{}}}
+function saveUnifiedKey(key){
+  var d={};try{d=JSON.parse(localStorage.getItem(LS_UNIFIED)||"{}")||{}}catch(e){}
+  if(key)d[currentTenantId()]={key:key};else delete d[currentTenantId()];
+  localStorage.setItem(LS_UNIFIED,JSON.stringify(d))}
+function effectiveAiCfg(){
+  var cfg=aiCfg(),o=org();
+  if(o.aiUnifiedEnabled){
+    var p=o.aiUnifiedProvider||"gemini",u=unifiedCfg();
+    cfg.provider=p;
+    if(u.key)cfg.keys[p]=u.key;
+    if(o.aiUnifiedModel)cfg.models[p]=o.aiUnifiedModel;
+    cfg.unified=true;
+  }
+  return cfg}
+function monthKeyOf(iso){var d=iso?new Date(iso):new Date();
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)}
+function aiUsageInMonth(month){
+  return (S.aiUsage||[]).filter(function(u){return monthKeyOf(u.createdAt)===month})}
+function aiLimitReached(){
+  var limit=Number(org().aiMonthlyLimit)||0;
+  return limit>0&&aiUsageInMonth(monthKeyOf()).length>=limit}
+function recordAiUsage(source,provider){
+  if(!Array.isArray(S.aiUsage))S.aiUsage=[];
+  var a=actorInfo();
+  S.aiUsage.push({id:S.nextUsageId++,createdAt:new Date().toISOString(),
+    source:source,provider:provider||"",actorName:a.name});
+  if(S.aiUsage.length>5000)S.aiUsage=S.aiUsage.slice(S.aiUsage.length-5000)}
+/* ---- 推播送達紀錄 ---- */
+function recordDelivery(channel,title,message,meta,status,error){
+  if(!Array.isArray(S.pushDeliveries))S.pushDeliveries=[];
+  var d={id:S.nextDeliveryId++,createdAt:new Date().toISOString(),channel:channel,
+    title:title,message:message,hazardId:(meta&&meta.hazardId)||null,
+    status:status,attempts:1,lastError:error||"",
+    nextRetryAt:status==="failed"?new Date(Date.now()+5*60000).toISOString():null};
+  S.pushDeliveries.push(d);
+  if(S.pushDeliveries.length>200)S.pushDeliveries=S.pushDeliveries.slice(S.pushDeliveries.length-200);
+  return d}
+async function retryDelivery(id){
+  var d=(S.pushDeliveries||[]).find(function(x){return x.id===id});
+  if(!d)return "找不到推播紀錄";
+  var results=await sendPushAll(d.title,d.message,{hazardId:d.hazardId,event:"retry",onlyChannel:d.channel,noRecord:true});
+  d.attempts=(d.attempts||1)+1;
+  var ok=results.length&&results[0].indexOf("成功")>=0;
+  d.status=ok?"sent":"failed";
+  d.lastError=ok?"":(results[0]||"通道未設定");
+  var backoff=[5,15,60,240][Math.min(d.attempts-1,3)];
+  d.nextRetryAt=ok?null:new Date(Date.now()+backoff*60000).toISOString();
+  writeAudit("推播重送",d.channel+"・"+d.title+"・"+(ok?"成功":"失敗"),d.hazardId);
+  saveState();
+  return d.channel+(ok?" 重送成功":" 重送失敗（"+d.lastError+"）")}
+async function retryDueDeliveries(){
+  var now=Date.now(),due=(S.pushDeliveries||[]).filter(function(d){
+    return d.status==="failed"&&d.nextRetryAt&&Date.parse(d.nextRetryAt)<=now&&(d.attempts||1)<5});
+  var sent=0;
+  for(var i=0;i<due.length;i++){
+    var r=await retryDelivery(due[i].id);
+    if(r.indexOf("成功")>=0)sent++}
+  return sent}
+/* ---- 備份／還原／保存期限 ---- */
+function localBackups(){try{var d=JSON.parse(localStorage.getItem(LS_BACKUPS)||"[]");
+  return Array.isArray(d)?d:[]}catch(e){return[]}}
+function createLocalBackup(kind,note){
+  stashCurrentTenant();
+  var pkg=buildPackage();
+  var text=JSON.stringify(pkg);
+  var entry={id:"bk-"+uid(),tenantId:currentTenantId(),tenantCode:currentTenant().code,
+    tenantName:currentTenant().name,kind:kind||"manual",note:note||"",
+    createdAt:new Date().toISOString(),sizeBytes:text.length,data:pkg};
+  var list=[entry].concat(localBackups());
+  while(list.length){
+    try{localStorage.setItem(LS_BACKUPS,JSON.stringify(list.slice(0,5)));
+      org().lastBackupAt=entry.createdAt;return entry}
+    catch(e){list=list.slice(0,list.length-1);
+      if(list.length<=1)throw new Error("本機儲存空間不足，無法保存備份（照片過多）：請改用匯出 JSON 備份到檔案。")}}
+  throw new Error("備份失敗")}
+function restoreLocalBackup(id){
+  var entry=localBackups().find(function(b){return b.id===id});
+  if(!entry)throw new Error("找不到備份");
+  createLocalBackup("pre-restore","還原前自動備份");
+  applyPackage(entry.data);
+  writeAudit("備份還原","還原備份 "+fmtDT(entry.createdAt)+"（"+entry.tenantName+"）",null);
+  saveState();renderNav()}
+function purgeRetention(){
+  var days=Number(org().retentionDays)||0;
+  if(days<=0)return 0;
+  var cutoff=Date.now()-days*86400000;
+  var before=S.hazards.length;
+  var removed=S.hazards.filter(function(h){
+    return h.workflow==="已結案"&&Date.parse(h.confirmedAt||h.createdAt)<cutoff});
+  if(!removed.length)return 0;
+  var ids={};removed.forEach(function(h){ids[h.id]=1});
+  S.hazards=S.hazards.filter(function(h){return !ids[h.id]});
+  S.notifications=S.notifications.filter(function(n){return !ids[n.hazardId]});
+  Object.keys(S.photos).forEach(function(pid){
+    if(!S.hazards.some(function(h){return (h.photoIds||[]).indexOf(pid)>=0}))delete S.photos[pid]});
+  writeAudit("保存期限清理","清理 "+removed.length+" 條超過 "+days+" 天的已結案隱患",null);
+  saveState();
+  return before-S.hazards.length}
+async function runMaintenance(manual){
+  var backedUp=0,retried=0,purged=0;
+  var o=org();
+  if(o.backupEnabled&&hasLocalData()&&
+     (!o.lastBackupAt||Date.now()-Date.parse(o.lastBackupAt)>86400000)){
+    try{createLocalBackup("auto","每日自動備份");backedUp=1;saveState()}catch(e){
+      if(manual)throw e}}
+  retried=await retryDueDeliveries();
+  purged=purgeRetention();
+  if(manual)writeAudit("執行自動維護","備份 "+backedUp+" 份・推播重送成功 "+retried+" 筆・清理 "+purged+" 條",null),saveState();
+  return{backedUp:backedUp,retried:retried,purged:purged}}
+/* ---- 月報 ---- */
+function buildReport(month){
+  var created=S.hazards.filter(function(h){return monthKeyOf(h.createdAt)===month});
+  var closed=S.hazards.filter(function(h){return h.confirmedAt&&monthKeyOf(h.confirmedAt)===month});
+  var hours=closed.map(function(h){
+    return (Date.parse(h.confirmedAt)-Date.parse(h.createdAt))/3600000}).filter(function(x){return x>=0});
+  function group(rows,key){
+    var map={};
+    rows.forEach(function(h){var k=h[key]||"未填";
+      if(!map[k])map[k]={label:k,total:0,open:0,overdue:0};
+      map[k].total++;if(h.workflow!=="已結案")map[k].open++;if(isOverdue(h))map[k].overdue++});
+    return Object.keys(map).map(function(k){return map[k]})
+      .sort(function(a,b){return b.total-a.total})}
+  var usage=aiUsageInMonth(month);
+  var deliveries=(S.pushDeliveries||[]).filter(function(d){return monthKeyOf(d.createdAt)===month});
+  return{month:month,createdInMonth:created.length,closedInMonth:closed.length,
+    open:S.hazards.filter(function(h){return h.workflow!=="已結案"}).length,
+    overdue:S.hazards.filter(isOverdue).length,
+    highOpen:S.hazards.filter(function(h){return h.riskLevel==="高"&&h.workflow!=="已結案"}).length,
+    avgCloseHours:hours.length?Math.round(hours.reduce(function(a,b){return a+b},0)/hours.length*10)/10:0,
+    aiUsed:usage.length,aiCostCents:usage.length*(Number(org().aiUnitPriceCents)||0),
+    pushSent:deliveries.filter(function(d){return d.status==="sent"}).length,
+    pushFailed:deliveries.filter(function(d){return d.status==="failed"}).length,
+    byWorkflow:WORKFLOWS.map(function(w){return{label:WF_LABEL[w],
+      count:S.hazards.filter(function(h){return h.workflow===w}).length}}),
+    byDepartment:group(created,"department"),byCategory:group(created,"category"),
+    byRisk:group(created,"riskLevel")}}
+function reportRows(r){
+  return[["慧眼識患月報",r.month],["租戶",currentTenant().name+"（"+currentTenant().code+"）"],
+    ["本月新增",r.createdInMonth],["本月結案",r.closedInMonth],["未結案",r.open],
+    ["逾期未結案",r.overdue],["高風險未結案",r.highOpen],["平均結案時數",r.avgCloseHours],
+    ["AI 識別次數",r.aiUsed],["AI 費用估算（元）",r.aiCostCents/100],
+    ["推播送達",r.pushSent],["推播失敗",r.pushFailed],[],
+    ["科室（本月新增）","總數","未結案","逾期"]]
+    .concat(r.byDepartment.map(function(d){return[d.label,d.total,d.open,d.overdue]}))
+    .concat([[],["類別（本月新增）","總數","未結案"]])
+    .concat(r.byCategory.map(function(d){return[d.label,d.total,d.open]}))
+    .concat([[],["風險（本月新增）","總數","未結案","逾期"]])
+    .concat(r.byRisk.map(function(d){return[d.label,d.total,d.open,d.overdue]}))}
+function exportReportExcel(r){
+  var xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>'+
+    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+    '<Worksheet ss:Name="月報"><Table>'+
+    reportRows(r).map(function(row){return '<Row>'+row.map(function(c){
+      return '<Cell><Data ss:Type="'+(typeof c==="number"?"Number":"String")+'">'+esc(c)+'</Data></Cell>'}).join("")+'</Row>'}).join("")+
+    '</Table></Worksheet></Workbook>';
+  downloadBlob(new Blob([xml],{type:"application/vnd.ms-excel;charset=utf-8"}),
+    "慧眼識患月報-"+r.month+".xls")}
+function exportReportPdf(r){
+  function table(head,body){
+    return '<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;margin:8px 0"><tr>'+
+      head.map(function(h){return '<th style="background:#f5c400;text-align:left">'+esc(h)+'</th>'}).join("")+'</tr>'+
+      body.map(function(row){return '<tr>'+row.map(function(c){return '<td>'+esc(c)+'</td>'}).join("")+'</tr>'}).join("")+'</table>'}
+  var html='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>慧眼識患月報 '+r.month+'</title>'+
+    '<style>body{font-family:"Noto Sans TC",sans-serif;margin:32px;color:#1b1b18}h1{font-size:22px}h2{font-size:16px;margin-top:20px}@media print{button{display:none}}</style></head><body>'+
+    '<h1>慧眼識患・隱患管理月報（'+r.month+'）</h1>'+
+    '<p>租戶：'+esc(currentTenant().name)+'・本月新增 '+r.createdInMonth+' 條・本月結案 '+r.closedInMonth+
+    ' 條・未結案 '+r.open+' 條・逾期 '+r.overdue+' 條・高風險未結案 '+r.highOpen+' 條・平均結案 '+r.avgCloseHours+' 小時</p>'+
+    '<p>AI 識別 '+r.aiUsed+' 次（費用估算 NT$'+(r.aiCostCents/100).toFixed(2)+'）・推播送達 '+r.pushSent+' 筆・失敗 '+r.pushFailed+' 筆</p>'+
+    '<h2>科室分析（本月新增）</h2>'+table(["科室","總數","未結案","逾期"],r.byDepartment.map(function(d){return[d.label,d.total,d.open,d.overdue]}))+
+    '<h2>類別分析（本月新增）</h2>'+table(["類別","總數","未結案"],r.byCategory.map(function(d){return[d.label,d.total,d.open]}))+
+    '<h2>風險分析（本月新增）</h2>'+table(["風險","總數","未結案","逾期"],r.byRisk.map(function(d){return[d.label,d.total,d.open,d.overdue]}))+
+    '<p style="color:#666;font-size:12px">AI 判斷僅供參考，需人工確認；本報表由慧眼識患產生，開啟後以瀏覽器列印另存 PDF。</p>'+
+    '<button onclick="window.print()">列印／另存 PDF</button></body></html>';
+  downloadBlob(new Blob([html],{type:"text/html;charset=utf-8"}),"慧眼識患月報-"+r.month+".html")}
+/* ---- 商用管理頁面 ---- */
+var commercial={month:monthKeyOf(),error:"",msg:"",confirmDeleteCode:""};
+function commercialCanEdit(){return adminLoggedIn()}
+function commercialCanView(){return commercialCanEdit()||canSeeAll()}
+function commercialHtml(){
+  var canEdit=commercialCanEdit(),canView=commercialCanView(),o=org(),me=accountIdentity();
+  var monthUsed=aiUsageInMonth(monthKeyOf()).length;
+  var report=canView?buildReport(commercial.month):null;
+  var h='<h2 class="sec">商用管理</h2><p class="sub">真帳號與租戶隔離、流程客製、AI 用量、備份、推播紀錄、稽核與月報。'+
+    '設定類操作限已密碼登入的管理員；主管可看報表、推播與稽核。靜態公版無伺服器：帳號密碼雜湊與統一 API Key 只存本機，'+
+    '租戶為本機資料集隔離，正式多院區請每租戶改填自有同步專案。</p>';
+  if(commercial.error)h+='<p class="msg err on" role="alert">'+esc(commercial.error)+'</p>';
+  if(commercial.msg)h+='<p class="msg ok on" role="status">'+esc(commercial.msg)+'</p>';
+  if(!canEdit)h+='<button type="button" class="alertbar" id="cm-go-roster" style="border-color:var(--accent);background:var(--surface);color:var(--text)">尚未以管理員密碼登入：點此到人員名冊登入後，才能設定租戶、客製流程、AI 統一 API 與備份。</button>';
+  /* 1 帳號與租戶 */
+  h+='<section class="panel" aria-label="帳號與租戶隔離"><h3>帳號與組織／院區隔離</h3>'+
+    '<p class="hint" role="status">'+(accountsEnabled()
+      ?"真帳號已啟用："+(me?"目前登入 "+esc(personLabel(me.name,me.title))+"（"+esc(currentTenant().name)+"）":"尚未以帳號密碼登入，請回首頁以帳號登入")+"。同仁只看自己的、主管看全院（本機驗證）。"
+      :"尚未建立帳號密碼（開放模式）：請管理員到人員名冊為同仁設定帳號與登入密碼，設定後自動啟用本機權限驗證。")+'</p>';
+  (S.tenants||[]).forEach(function(t){
+    var c=tenantCounts(t),cur=t.id===currentTenantId();
+    h+='<div class="person" style="'+(cur?"border:2px solid var(--accent)":"")+'"><div style="flex:1;min-width:0">'+
+      '<span class="nm">'+esc(t.name)+'</span> <span class="hint">代碼 '+esc(t.code)+(t.active?"":"・已停用")+'</span>'+
+      (cur?' <span class="chip ai">目前</span>':"")+
+      '<div class="hint">隱患 '+c.hazards+' 條・人員 '+c.personnel+' 位（與其他租戶完全隔離）</div></div>'+
+      (cur?"":'<button type="button" class="btn" data-cm-tenant="'+t.id+'" '+(canEdit?"":"disabled")+' aria-label="切換到租戶 '+esc(t.name)+'">切換</button>')+'</div>'});
+  if(canEdit)h+='<div class="grid g2" style="margin-top:10px">'+
+    '<label class="f"><span>新租戶代碼</span><input type="text" id="cm-tenant-code" placeholder="例如：keelung" aria-label="新租戶代碼"></label>'+
+    '<label class="f"><span>組織／院區名稱</span><input type="text" id="cm-tenant-name" placeholder="例如：基隆醫院" aria-label="新租戶名稱"></label></div>'+
+    '<div class="btnrow"><button type="button" class="btn primary" id="cm-tenant-create">建立租戶</button></div>';
+  if(me)h+='<div class="grid g2" style="margin-top:14px">'+
+    '<label class="f"><span>目前密碼</span><input type="password" id="cm-pw-current" aria-label="目前密碼" autocomplete="current-password"></label>'+
+    '<label class="f"><span>新密碼（至少 8 字元）</span><input type="password" id="cm-pw-next" aria-label="新密碼" autocomplete="new-password"></label></div>'+
+    '<div class="btnrow"><button type="button" class="btn" id="cm-pw-change">變更我的密碼</button></div>';
+  h+='</section>';
+  /* 2+3 流程客製與 AI 成本 */
+  var s=slaDays();
+  h+='<section class="panel" aria-label="流程客製與 AI 用量"><h3>流程客製與 AI 成本（管理員設定，不用改程式）</h3>'+
+    '<p class="hint" role="status">本月 AI 識別 '+monthUsed+' 次'+(o.aiMonthlyLimit>0?"／上限 "+o.aiMonthlyLimit+" 次":"（未設上限）")+
+    '・費用估算 NT$'+(monthUsed*(Number(o.aiUnitPriceCents)||0)/100).toFixed(2)+
+    '・統一 API '+(o.aiUnifiedEnabled?"已啟用（"+esc(aiProviderLabel(o.aiUnifiedProvider))+"）":"未啟用")+'</p>'+
+    '<div class="grid g2"><label class="f"><span>科室清單（每行一個，留空用預設 52 科室）</span>'+
+    '<textarea id="cm-depts" rows="4" aria-label="科室清單" placeholder="總務室\n護理科\n機電室">'+esc((o.departments||[]).join("\n"))+'</textarea></label>'+
+    '<label class="f"><span>隱患分類（每行一個，留空用預設 10 類）</span>'+
+    '<textarea id="cm-cats" rows="4" aria-label="隱患分類" placeholder="電氣\n消防\n其他">'+esc((o.categories||[]).join("\n"))+'</textarea></label></div>'+
+    '<div class="grid g2" style="margin-top:10px">'+
+    [["cm-sla-high","高風險 SLA（天）",s["高"]],["cm-sla-mid","中風險 SLA（天）",s["中"]],
+     ["cm-sla-low","低風險 SLA（天）",s["低"]],["cm-signoff","簽核層級（1–3）",o.signoffLevels||1]]
+     .map(function(x){return '<label class="f"><span>'+x[1]+'</span><input type="number" id="'+x[0]+'" value="'+x[2]+'" aria-label="'+x[1]+'"></label>'}).join("")+
+    '<label class="f"><span>AI 每月上限（次，0＝不限）</span><input type="number" id="cm-ai-limit" value="'+(o.aiMonthlyLimit||0)+'" aria-label="AI 每月上限"></label>'+
+    '<label class="f"><span>AI 單價（元／次，用量計費估算）</span><input type="number" step="0.1" id="cm-ai-price" value="'+((Number(o.aiUnitPriceCents)||0)/100)+'" aria-label="AI 單價"></label></div>'+
+    '<label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:800">'+
+    '<input type="checkbox" id="cm-unified-on"'+(o.aiUnifiedEnabled?" checked":"")+'>啟用統一 API（站方 Key，同仁免自備 Key；用量計入上限與計費）</label>'+
+    '<div class="grid g2" style="margin-top:10px"><label class="f"><span>統一 API 供應商</span><select id="cm-unified-provider" aria-label="統一 API 供應商">'+
+    [["gemini","Gemini"],["openai","OpenAI"],["grok","Grok"]].map(function(x){
+      return '<option value="'+x[0]+'"'+(o.aiUnifiedProvider===x[0]?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select></label>'+
+    '<label class="f"><span>統一 API 模型（留空用預設）</span><input type="text" id="cm-unified-model" value="'+esc(o.aiUnifiedModel||"")+'" aria-label="統一 API 模型"></label>'+
+    '<label class="f"><span>站方 API Key'+(unifiedCfg().key?"（已設定，留空不變更）":"")+'（只存本機）</span>'+
+    '<input type="password" id="cm-unified-key" aria-label="統一 API Key" autocomplete="off" placeholder="只存本機，不進同步包"></label>'+
+    '<label style="display:flex;gap:10px;align-items:center;margin-top:22px;font-weight:800">'+
+    '<input type="checkbox" id="cm-unified-clear">清除已存的站方 Key</label></div>'+
+    '<div class="grid g2" style="margin-top:10px"><label class="f"><span>保存期限（天，0＝永久；逾期已結案自動清理）</span>'+
+    '<input type="number" id="cm-retention" value="'+(o.retentionDays||0)+'" aria-label="保存期限天數"></label>'+
+    '<label style="display:flex;gap:10px;align-items:center;margin-top:22px;font-weight:800">'+
+    '<input type="checkbox" id="cm-backup-on"'+(o.backupEnabled?" checked":"")+'>每日自動備份（開啟本頁時檢查）</label></div>'+
+    '<div class="btnrow"><button type="button" class="btn primary" id="cm-org-save" '+(canEdit?"":"disabled")+'>'+
+    (canEdit?"保存組織設定":"需管理員登入才能保存")+'</button></div></section>';
+  /* 4 備份 */
+  var backups=localBackups();
+  h+='<section class="panel" aria-label="備份還原與刪除"><h3>資料備份、還原、匯出與刪除</h3>'+
+    '<p class="hint" role="status">上次備份：'+(o.lastBackupAt?fmtDT(o.lastBackupAt):"—")+
+    '。備份存本機瀏覽器（最多 5 份，不含帳號密碼雜湊與 API Key）；還原與刪除前會自動先備份目前資料。'+
+    '正式保管請另匯出 JSON 檔案。</p>'+
+    '<div class="btnrow"><button type="button" class="btn primary" id="cm-backup-now" '+(canEdit?"":"disabled")+'>立即備份</button>'+
+    '<button type="button" class="btn" id="cm-export" '+(canEdit?"":"disabled")+'>匯出全部資料 JSON</button>'+
+    '<button type="button" class="btn" id="cm-maintenance">執行自動維護</button>'+
+    '<button type="button" class="btn" id="cm-purge" '+(canEdit?"":"disabled")+'>依保存期限清理</button>'+
+    '<label class="btn" style="cursor:pointer">上傳 JSON 還原<input type="file" id="cm-restore-file" accept=".json,application/json" class="hidden" aria-label="上傳備份 JSON 還原" '+(canEdit?"":"disabled")+'></label></div>';
+  if(backups.length)backups.forEach(function(b){
+    h+='<div class="person"><div style="flex:1;min-width:0"><span class="nm">'+
+      esc(b.kind==="auto"?"自動備份":b.kind==="manual"?"手動備份":(b.note||b.kind))+'</span>'+
+      '<div class="hint">'+fmtDT(b.createdAt)+'・'+esc(b.tenantName||"")+'・'+(b.sizeBytes/1024).toFixed(1)+' KB</div></div>'+
+      '<button type="button" class="btn" data-cm-backup-download="'+b.id+'" aria-label="下載備份">下載</button>'+
+      '<button type="button" class="btn" data-cm-backup-restore="'+b.id+'" '+(canEdit?"":"disabled")+' aria-label="還原備份">還原</button></div>'});
+  else h+='<p class="hint">尚無備份：按「立即備份」，或開啟每日自動備份後由系統自動執行。</p>';
+  if(canEdit)h+='<div class="panel" style="background:var(--high-bg,#fdecea);margin-top:14px">'+
+    '<p style="font-weight:800;color:var(--high)">刪除本租戶全部資料（刪除前自動備份，可還原）</p>'+
+    '<div class="grid g2"><label class="f"><span>輸入租戶代碼確認（'+esc(currentTenant().code)+'）</span>'+
+    '<input type="text" id="cm-delete-code" value="'+esc(commercial.confirmDeleteCode)+'" aria-label="輸入租戶代碼確認刪除" placeholder="輸入租戶代碼確認"></label>'+
+    '<div class="btnrow" style="align-items:flex-end"><button type="button" class="btn danger" id="cm-delete-data">刪除本租戶資料</button></div></div></div>';
+  h+='</section>';
+  /* 6 月報 */
+  h+='<section class="panel" aria-label="稽核與月報"><h3>稽核與報表（月報）</h3>';
+  if(!canView)h+='<p class="msg err on" role="alert">報表限主管與管理員查看，請以主管帳號或管理員登入。</p>';
+  else{
+    h+='<div class="grid g2"><label class="f"><span>月份</span><input type="month" id="cm-month" value="'+commercial.month+'" aria-label="報表月份"></label>'+
+      '<div class="btnrow" style="align-items:flex-end"><button type="button" class="btn" id="cm-report-xls">匯出 Excel</button>'+
+      '<button type="button" class="btn" id="cm-report-pdf">下載月報（列印另存 PDF）</button></div></div>'+
+      '<div class="grid stats" style="margin-top:12px">'+
+      [["本月新增",report.createdInMonth],["本月結案",report.closedInMonth],["未結案",report.open],
+       ["逾期",report.overdue],["高風險未結",report.highOpen],["平均結案(時)",report.avgCloseHours]]
+       .map(function(x){return '<div class="stat"><div class="l">'+x[0]+'</div><div class="n">'+x[1]+'</div></div>'}).join("")+'</div>'+
+      '<p class="hint">流程：'+report.byWorkflow.map(function(w){return w.label+" "+w.count}).join("・")+
+      '｜AI '+report.aiUsed+' 次（NT$'+(report.aiCostCents/100).toFixed(2)+'）｜推播送達 '+report.pushSent+'・失敗 '+report.pushFailed+'</p>'+
+      '<h4>科室分析（本月新增）</h4>'+(report.byDepartment.length?report.byDepartment.slice(0,15).map(function(d){
+        return '<p style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0;margin:0"><span>'+esc(d.label)+'</span><b>總 '+d.total+'・未結 '+d.open+'・逾期 '+d.overdue+'</b></p>'}).join(""):'<p class="hint">尚無資料</p>')+
+      '<h4>類別分析（本月新增）</h4>'+report.byCategory.map(function(d){
+        return '<p style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0;margin:0"><span>'+esc(d.label)+'</span><b>總 '+d.total+'・未結 '+d.open+'</b></p>'}).join("");
+  }
+  h+='</section>';
+  /* 5 推播紀錄 */
+  h+='<section class="panel" aria-label="推播送達紀錄"><h3>推播送達紀錄與失敗重送</h3>'+
+    '<p class="hint">LINE 官方帳號／Email／ntfy／Webhook／Telegram 在「設定・同步」D 區設定；失敗會自動重送，也可手動重送。'+
+    '靜態公版由瀏覽器直接發送，LINE／Email 可能被瀏覽器跨域政策（CORS）擋下，失敗原因會記錄在此。</p>';
+  var deliveries=canView?(S.pushDeliveries||[]).slice().reverse().slice(0,50):[];
+  if(!canView)h+='<p class="hint">推播紀錄限主管與管理員查看。</p>';
+  else if(!deliveries.length)h+='<p class="hint">尚無推播紀錄：設定推播通道後，新通報／派修／結案會在此留下送達紀錄。</p>';
+  deliveries.forEach(function(d){
+    h+='<div class="person"><div style="flex:1;min-width:0">'+
+      '<span class="chip '+(d.status==="sent"?"manual":"overdue")+'">'+esc(d.channel)+'・'+
+      (d.status==="sent"?"已送達":d.status==="failed"?"失敗":"待送")+'</span> <b>'+esc(d.title)+'</b>'+
+      '<div class="hint">'+fmtDT(d.createdAt)+'・嘗試 '+d.attempts+' 次'+
+      (d.lastError?"・"+esc(d.lastError):"")+
+      (d.nextRetryAt&&d.status==="failed"?"・下次自動重送 "+fmtDT(d.nextRetryAt):"")+'</div></div>'+
+      (d.status==="failed"?'<button type="button" class="btn" data-cm-retry="'+d.id+'" aria-label="重送推播">重送</button>':"")+'</div>'});
+  h+='</section>';
+  /* 6 稽核 */
+  h+='<section class="panel" aria-label="稽核紀錄"><h3>稽核紀錄（全程時間戳）</h3>';
+  var audit=canView?(S.audit||[]).slice().reverse().slice(0,100):[];
+  if(!canView)h+='<p class="hint">稽核紀錄限主管與管理員查看。</p>';
+  else if(!audit.length)h+='<p class="hint">尚無稽核紀錄。</p>';
+  audit.forEach(function(e){
+    h+='<p style="border-bottom:1px solid var(--border);padding:6px 0;margin:0"><b>'+fmtDT(e.createdAt)+'</b>・'+
+      esc(e.actorName)+'（'+esc(e.actorRole||"—")+'）'+esc(e.action)+
+      (e.detail?'<span class="hint">：'+esc(e.detail)+'</span>':"")+
+      (e.hazardId?'<span class="hint">（隱患 #'+e.hazardId+'）</span>':"")+'</p>'});
+  h+='</section>';
+  /* 7 條款 */
+  h+='<section class="panel" aria-label="AI 使用條款與責任界線"><h3>AI 使用條款與責任界線</h3>'+
+    '<ul style="line-height:1.7;color:var(--dim);padding-left:20px;margin:8px 0">'+
+    '<li>AI 識別結果（含分類、風險等級與把握程度）<b>僅供參考、需人工確認</b>，不得直接作為派修、結案或處分依據；保存前請逐條核對照片與現場。</li>'+
+    '<li>AI 可能誤判或漏判（光線、角度、遮擋皆會影響）。錯誤分類經人工確認保存後，責任歸屬於確認者與其所屬單位之管理流程；系統提供稽核紀錄追溯確認人與時間。</li>'+
+    '<li>統一 API 用量依識別次數計費並受每月上限管控；自備 Key 之費用由 Key 所屬帳戶負擔。照片送至雲端 AI 前請確認不含病人、病歷等個資。</li>'+
+    '<li>租戶資料彼此隔離；備份與匯出檔請比照機密文件保管（本公版備份不含帳號密碼雜湊與 API Key）。保存期限屆滿之已結案資料將自動清理。</li>'+
+    '<li>靜態公版無伺服器：帳號與租戶隔離為本機驗證，不能防止持有裝置者讀取瀏覽器資料；正式商用請改填自有同步專案並評估伺服器版。</li></ul></section>';
+  return h;
+}
+function bindCommercial(){
+  function fail(e){commercial.error=e&&e.message?e.message:String(e);commercial.msg="";render()}
+  function done(msg){commercial.msg=msg;commercial.error="";render()}
+  var gr=$("cm-go-roster");if(gr)gr.addEventListener("click",function(){go("roster")});
+  document.querySelectorAll("[data-cm-tenant]").forEach(function(b){
+    b.addEventListener("click",function(){
+      if(!commercialCanEdit())return;
+      commercial.error="";commercial.msg="";
+      switchTenant(Number(b.getAttribute("data-cm-tenant")))})});
+  var tc=$("cm-tenant-create");
+  if(tc)tc.addEventListener("click",function(){
+    var code=val("cm-tenant-code").trim(),name=val("cm-tenant-name").trim();
+    if(!code||!name){fail(new Error("請填新租戶代碼與名稱"));return}
+    if(!/^[A-Za-z0-9_-]{2,32}$/.test(code)){fail(new Error("租戶代碼需 2–32 字，只能用英文、數字與 _ -"));return}
+    if((S.tenants||[]).some(function(t){return t.code===code})){fail(new Error("租戶代碼「"+code+"」已存在"));return}
+    stashCurrentTenant();
+    var id=Math.max.apply(null,(S.tenants||[{id:0}]).map(function(t){return t.id}))+1;
+    S.tenants.push({id:id,code:code,name:name,active:true,createdAt:new Date().toISOString()});
+    localStorage.setItem(LS_TENANT,String(id));
+    loadTenantSnapshot(id);clearIdentity();
+    writeAudit("建立租戶","建立並切換到「"+name+"」（"+code+"）",null);
+    saveState();renderNav();
+    done("租戶已建立並切換到該院區，資料與其他租戶完全隔離")});
+  var pwc=$("cm-pw-change");
+  if(pwc)pwc.addEventListener("click",async function(){
+    var me=accountIdentity();if(!me)return;
+    var cur=val("cm-pw-current"),next=val("cm-pw-next");
+    if(!cur||next.length<8){fail(new Error("請輸入目前密碼與至少 8 字元的新密碼"));return}
+    try{
+      var r=await verifyAccount(me.username,cur);
+      if(r.error){fail(new Error(r.error));return}
+      var person=S.personnel.find(function(p){return p.username===me.username});
+      await setAccountPassword(person||{id:me.personId,username:me.username,name:me.name},next);
+      writeAudit("變更密碼",me.name+" 變更自己的登入密碼",null);saveState();
+      done("密碼已變更");
+    }catch(e){fail(e)}});
+  var os=$("cm-org-save");
+  if(os)os.addEventListener("click",function(){
+    if(!commercialCanEdit())return;
+    function lines(id){return val(id).split("\n").map(function(x){return x.trim()}).filter(Boolean)}
+    function num(id,def){var n=Number(val(id));return isNaN(n)?def:n}
+    var o=org();
+    o.departments=lines("cm-depts");o.categories=lines("cm-cats");
+    o.slaDays={"高":Math.max(1,num("cm-sla-high",3)),"中":Math.max(1,num("cm-sla-mid",7)),
+      "低":Math.max(1,num("cm-sla-low",14))};
+    o.signoffLevels=Math.min(3,Math.max(1,Math.round(num("cm-signoff",1))));
+    o.aiMonthlyLimit=Math.max(0,Math.round(num("cm-ai-limit",0)));
+    o.aiUnitPriceCents=Math.max(0,Math.round(num("cm-ai-price",0)*100));
+    o.aiUnifiedEnabled=!!($("cm-unified-on")&&$("cm-unified-on").checked);
+    o.aiUnifiedProvider=val("cm-unified-provider")||"gemini";
+    o.aiUnifiedModel=val("cm-unified-model").trim();
+    o.retentionDays=Math.min(3650,Math.max(0,Math.round(num("cm-retention",0))));
+    o.backupEnabled=!!($("cm-backup-on")&&$("cm-backup-on").checked);
+    if($("cm-unified-clear")&&$("cm-unified-clear").checked)saveUnifiedKey("");
+    else if(val("cm-unified-key").trim())saveUnifiedKey(val("cm-unified-key").trim());
+    writeAudit("組織設定變更","簽核 "+o.signoffLevels+" 層・SLA "+slaText()+
+      "・AI 上限 "+(o.aiMonthlyLimit||"不限")+"・統一 API "+(o.aiUnifiedEnabled?"啟用":"停用"),null);
+    saveState();
+    done("組織設定已保存，科室／分類／SLA／簽核／AI 上限立即生效")});
+  var bn=$("cm-backup-now");
+  if(bn)bn.addEventListener("click",function(){
+    try{var e=createLocalBackup("manual","");
+      writeAudit("立即備份","備份 "+(e.sizeBytes/1024).toFixed(1)+" KB",null);saveState();
+      done("已備份（"+(e.sizeBytes/1024).toFixed(1)+" KB，存本機；正式保管請另匯出 JSON）")}
+    catch(e){fail(e)}});
+  var ex=$("cm-export");
+  if(ex)ex.addEventListener("click",function(){
+    stashCurrentTenant();
+    downloadBlob(new Blob([JSON.stringify(buildPackage(),null,2)],{type:"application/json"}),
+      "慧眼識患備份-"+todayStr()+".json");
+    writeAudit("匯出全部資料","JSON 匯出（不含密碼雜湊與 API Key）",null);saveState();
+    done("已匯出全部資料 JSON（不含帳號密碼雜湊與 API Key）")});
+  var mt=$("cm-maintenance");
+  if(mt)mt.addEventListener("click",async function(){
+    try{var r=await runMaintenance(true);
+      done("維護完成：自動備份 "+r.backedUp+" 份、推播重送成功 "+r.retried+" 筆、保存期限清理 "+r.purged+" 條")}
+    catch(e){fail(e)}});
+  var pg=$("cm-purge");
+  if(pg)pg.addEventListener("click",function(){
+    if(!(Number(org().retentionDays)>0)){done("尚未設定保存期限（0＝永久保存），未清理任何資料");return}
+    var n=purgeRetention();
+    done("保存期限 "+org().retentionDays+" 天，已清理 "+n+" 條逾期保存的已結案隱患")});
+  var rf=$("cm-restore-file");
+  if(rf)rf.addEventListener("change",async function(){
+    var file=rf.files&&rf.files[0];rf.value="";
+    if(!file)return;
+    try{
+      var d=JSON.parse(await file.text());
+      if(!validPackage(d))throw new Error("不是慧眼識患的 JSON 備份格式");
+      createLocalBackup("pre-restore","上傳還原前自動備份");
+      applyPackage(d);
+      writeAudit("上傳 JSON 還原",file.name,null);saveState();renderNav();
+      done("還原完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+" 人");
+    }catch(e){fail(e)}});
+  document.querySelectorAll("[data-cm-backup-download]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var entry=localBackups().find(function(x){return x.id===b.getAttribute("data-cm-backup-download")});
+      if(!entry)return;
+      downloadBlob(new Blob([JSON.stringify(entry.data,null,2)],{type:"application/json"}),
+        "huiyan-backup-"+entry.tenantCode+"-"+entry.createdAt.slice(0,10)+".json");
+      toast("備份已下載（不含密碼雜湊與 API Key，請妥善保管）")})});
+  document.querySelectorAll("[data-cm-backup-restore]").forEach(function(b){
+    b.addEventListener("click",function(){
+      if(!commercialCanEdit())return;
+      if(!confirm("還原這份備份？目前資料會先自動備份，再以備份內容覆蓋。"))return;
+      try{restoreLocalBackup(b.getAttribute("data-cm-backup-restore"));
+        done("還原完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+" 人")}
+      catch(e){fail(e)}})});
+  var dd=$("cm-delete-data");
+  if(dd)dd.addEventListener("click",function(){
+    commercial.confirmDeleteCode=val("cm-delete-code").trim();
+    if(commercial.confirmDeleteCode!==currentTenant().code){
+      fail(new Error("請輸入正確的租戶代碼「"+currentTenant().code+"」確認刪除"));return}
+    try{
+      createLocalBackup("pre-delete","刪除租戶資料前自動備份");
+      var keepOrg=org();
+      S.hazards=[];S.personnel=[];S.photos={};S.notifications=[];
+      S.pushDeliveries=[];S.aiUsage=[];S.audit=[];
+      S.nextId=1;S.nextPersonId=1;S.nextNotificationId=1;
+      S.nextAuditId=1;S.nextDeliveryId=1;S.nextUsageId=1;S.org=keepOrg;
+      commercial.confirmDeleteCode="";
+      var credsAll=accountCreds();delete credsAll[currentTenantId()];saveAccountCreds(credsAll);
+      saveUnifiedKey("");clearIdentity();
+      writeAudit("刪除租戶資料","刪除「"+currentTenant().name+"」全部資料（已先備份）",null);
+      saveState();renderNav();
+      done("本租戶資料已刪除（刪除前備份保留在本機，可還原）");
+    }catch(e){fail(e)}});
+  var mo=$("cm-month");
+  if(mo)mo.addEventListener("change",function(){commercial.month=mo.value||monthKeyOf();render()});
+  var rx=$("cm-report-xls");
+  if(rx)rx.addEventListener("click",function(){exportReportExcel(buildReport(commercial.month));toast("月報 Excel 已匯出")});
+  var rp=$("cm-report-pdf");
+  if(rp)rp.addEventListener("click",function(){exportReportPdf(buildReport(commercial.month));toast("月報已下載，開啟後可列印另存 PDF")});
+  document.querySelectorAll("[data-cm-retry]").forEach(function(b){
+    b.addEventListener("click",async function(){
+      var r=await retryDelivery(Number(b.getAttribute("data-cm-retry")));
+      done(r)})});
+}
+
 /* ================= 設定：AI 自備 Key／JSON／Supabase ================= */
 var SB_TABLE="huiyan_state";
 var FB_RULES=["// Firebase 主控台 → Firestore Database → 規則（貼上後發布）",
@@ -2085,9 +2819,9 @@ function settingsHtml(){
   /* D. 推播與裝置提醒 */
   var notifPerm=(typeof Notification==="undefined")?"unsupported":Notification.permission;
   var channels=pushChannels(push);
-  h+='<section class="panel"><h3>D. 即時推播與裝置提醒（ntfy／Webhook／Telegram）</h3>'+
-    '<p class="hint">站內通知之外，新通報、派修、維修完成、主管結案會即時推到已設定的管道（任填一種即可、三種可同時）。設定與金鑰只存本機、不進備份與雲端；推播內容含隱患標題與科室，請用難猜的 ntfy 主題、勿公開 Webhook 網址與 Bot Token。LINE／簡訊／Email 仍未串接。'+
-    '目前已設定：<b>'+(channels.length?channels.join("、"):"尚未設定外部推播")+'</b>。</p>'+
+  h+='<section class="panel"><h3>D. 即時推播與裝置提醒（LINE／Email／ntfy／Webhook／Telegram）</h3>'+
+    '<p class="hint">站內通知之外，新通報、派修、維修完成、主管結案會即時推到已設定的管道（任填一種即可、三種可同時）。設定與金鑰只存本機、不進備份與雲端；推播內容含隱患標題與科室，請用難猜的 ntfy 主題、勿公開 Webhook 網址、Bot Token 與 LINE／Email 金鑰。'+
+    '目前已設定：<b>'+(channels.length?channels.join("、"):"尚未設定外部推播")+'</b>。正式商用建議 LINE 官方帳號或 Email；靜態公版由瀏覽器直接發送，可能被跨域政策（CORS）擋下，送達與失敗紀錄在「商用管理」可重送。簡訊未串接。</p>'+'<h3 style="margin-top:14px">LINE 官方帳號</h3>'+'<p class="hint">需先在 LINE Developers 建立官方帳號並啟用 Messaging API，取得 Channel Access Token 與推播對象 ID（使用者 U…／群組 C…）。</p>'+'<label class="f" style="margin-top:10px"><span>LINE Channel Access Token</span><span class="keyrow">'+'<input type="password" id="push-line-token" placeholder="LINE Developers 官方帳號取得" autocomplete="off" spellcheck="false" value="'+esc(push.lineChannelToken)+'">'+'<button type="button" class="btn" data-key-toggle="push-line-token">顯示</button></span></label>'+'<label class="f" style="margin-top:10px"><span>LINE 推播對象 ID</span>'+'<input type="text" id="push-line-target" placeholder="U…（使用者）或 C…（群組）" autocomplete="off" spellcheck="false" value="'+esc(push.lineTargetId)+'"></label>'+'<h3 style="margin-top:16px">Email（Resend）</h3>'+'<p class="hint">寄件網域需先於 Resend 驗證。</p>'+'<label class="f" style="margin-top:10px"><span>Email 寄信 API Key（Resend）</span><span class="keyrow">'+'<input type="password" id="push-email-key" placeholder="Resend API Key" autocomplete="off" spellcheck="false" value="'+esc(push.emailApiKey)+'">'+'<button type="button" class="btn" data-key-toggle="push-email-key">顯示</button></span></label>'+'<div class="grid g2"><label class="f" style="margin-top:10px"><span>Email 寄件者</span>'+'<input type="email" id="push-email-from" placeholder="alert@your-hospital.tw" value="'+esc(push.emailFrom)+'"></label>'+'<label class="f" style="margin-top:10px"><span>Email 收件者（逗號分隔）</span>'+'<input type="text" id="push-email-to" placeholder="boss@hospital.tw, repair@hospital.tw" value="'+esc(push.emailTo)+'"></label></div>'+
     '<h3 style="margin-top:14px">ntfy（最簡單）</h3>'+
     '<p class="hint">手機安裝免費 ntfy App，訂閱下方主題即可收到推播；知道主題的人都能訂閱，請用一串難猜的隨機字。</p>'+
     '<label class="f" style="margin-top:10px"><span>ntfy 主題（topic）</span><span class="keyrow">'+
@@ -2118,7 +2852,7 @@ function settingsHtml(){
     '<label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:800">'+
     '<input type="checkbox" id="push-device"'+(push.deviceNotify?" checked":"")+'>開啟裝置即時提醒</label>'+
     '<label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-weight:800">'+
-    '<input type="checkbox" id="push-overdue"'+(push.overdueNotify?" checked":"")+'>逾期未結案提醒（高 3／中 7／低 14 天）</label>'+
+    '<input type="checkbox" id="push-overdue"'+(push.overdueNotify?" checked":"")+'>逾期未結案提醒（'+slaText()+'）</label>'+
     '<div class="btnrow"><button type="button" class="btn primary" id="push-save">儲存推播設定</button>'+
     '<button type="button" class="btn" id="push-test">發送測試推播</button>'+
     '<button type="button" class="btn danger" id="push-clear">清除推播設定</button></div>';
@@ -2131,17 +2865,39 @@ function settingsHtml(){
   return h;
 }
 function buildPackage(){
-  return{app:"hui-yan-shi-huan-gong-ban",version:2,exportedAt:new Date().toISOString(),
+  stashCurrentTenant();
+  return{app:"hui-yan-shi-huan-gong-ban",version:3,exportedAt:new Date().toISOString(),
+    activeTenantId:currentTenantId(),tenants:S.tenants,tenantSnapshots:S.tenantSnapshots,
     hazards:S.hazards,personnel:S.personnel,photos:S.photos,notifications:S.notifications,
+    org:S.org,audit:S.audit,pushDeliveries:S.pushDeliveries,aiUsage:S.aiUsage,
     nextId:S.nextId,nextPersonId:S.nextPersonId,nextNotificationId:S.nextNotificationId,
+    nextAuditId:S.nextAuditId,nextDeliveryId:S.nextDeliveryId,nextUsageId:S.nextUsageId,
     updatedAt:S.updatedAt};
 }
 function applyPackage(d,opts){
+  var localTenantId=Number(localStorage.getItem(LS_TENANT))||null;
   S=Object.assign(blankState(),{hazards:d.hazards||[],personnel:d.personnel||[],
-    photos:d.photos||{},notifications:d.notifications||[],nextId:d.nextId||1,
-    nextPersonId:d.nextPersonId||1,nextNotificationId:d.nextNotificationId||1,
+    photos:d.photos||{},notifications:d.notifications||[],
+    org:d.org||defaultOrg(),audit:d.audit||[],pushDeliveries:d.pushDeliveries||[],
+    aiUsage:d.aiUsage||[],
+    tenants:(Array.isArray(d.tenants)&&d.tenants.length)?d.tenants:blankState().tenants,
+    tenantSnapshots:d.tenantSnapshots||{},
+    nextId:d.nextId||1,nextPersonId:d.nextPersonId||1,
+    nextNotificationId:d.nextNotificationId||1,nextAuditId:d.nextAuditId||1,
+    nextDeliveryId:d.nextDeliveryId||1,nextUsageId:d.nextUsageId||1,
     updatedAt:d.updatedAt||null});
   normalizeState(); /* 校正流水號、舊資料遷移、唯一管理員 */
+  /* 套件的目前資料集屬於 activeTenantId；本機若在看其他租戶，換回本機租戶資料集 */
+  var activeId=d.activeTenantId||1;
+  if(localTenantId&&localTenantId!==activeId&&
+     S.tenants.some(function(t){return t.id===localTenantId})){
+    S.tenantSnapshots[activeId]=tenantSnapshot();
+    loadTenantSnapshot(localTenantId);
+  }else{
+    localStorage.setItem(LS_TENANT,String(
+      S.tenants.some(function(t){return t.id===activeId})?activeId:S.tenants[0].id));
+    stashCurrentTenant();
+  }
   if(opts&&opts.fromSync){
     /* 下載套用不 bump 時間、不回傳上傳，避免兩台裝置互相覆寫 */
     saveState({fromSync:true,preserveUpdatedAt:true});
@@ -2486,6 +3242,8 @@ function bindSettings(){
     localStorage.removeItem(LS_AI);
     setMsg.ai="已清除本機全部雲端 AI Key；裝置端 AI 支援時仍可本機判斷，否則回到手工記錄模式。";setMsg.aiKind="warn";render()});
   $("json-export").addEventListener("click",function(){
+    if(adminCred()&&!adminLoggedIn()){setMsg.json="匯出備份需管理員登入：請先到「人員名冊」登入。";setMsg.jsonKind="err";render();return}
+    writeAudit("匯出 JSON 備份","設定頁匯出（不含密碼雜湊與 API Key）",null);saveState();
     downloadBlob(new Blob([JSON.stringify(buildPackage(),null,2)],{type:"application/json"}),
       "慧眼識患備份-"+todayStr()+".json");
     setMsg.json="已匯出 JSON 備份（不含 AI Key、同步與推播設定）。";setMsg.jsonKind="ok";render()});
@@ -2493,7 +3251,9 @@ function bindSettings(){
   var iy=$("json-import-yes");
   if(iy)iy.addEventListener("click",function(){
     if(adminCred()&&!adminLoggedIn()){setMsg.json="匯入覆蓋需管理員登入：請先到「人員名冊」登入。";setMsg.jsonKind="err";render();return}
+    try{createLocalBackup("pre-restore","JSON 匯入前自動備份")}catch(e){}
     applyPackage(pendingImport.data);
+    writeAudit("匯入 JSON 備份",pendingImport.name,null);saveState();
     setMsg.json="匯入完成：隱患 "+S.hazards.length+" 條、名冊 "+S.personnel.length+
       " 人，已覆蓋本機資料，即時同步將自動上傳。";
     setMsg.jsonKind="ok";pendingImport=null;render()});
@@ -2617,6 +3377,9 @@ function bindSettings(){
       ntfyTopic:val("push-ntfy-topic").trim(),ntfyToken:val("push-ntfy-token").trim(),
       webhookUrl:val("push-webhook-url").trim(),webhookSecret:val("push-webhook-secret").trim(),
       telegramBotToken:val("push-tg-token").trim(),telegramChatId:val("push-tg-chat").trim(),
+      lineChannelToken:val("push-line-token").trim(),lineTargetId:val("push-line-target").trim(),
+      emailApiKey:val("push-email-key").trim(),emailFrom:val("push-email-from").trim(),
+      emailTo:val("push-email-to").trim(),
       deviceNotify:!!($("push-device")&&$("push-device").checked),
       overdueNotify:!!($("push-overdue")&&$("push-overdue").checked)};
   }
@@ -2629,6 +3392,20 @@ function bindSettings(){
     if(cfg.webhookUrl&&!isHttpsUrl(cfg.webhookUrl))return "Webhook 網址必須是 https 開頭。";
     if((cfg.telegramBotToken&&!cfg.telegramChatId)||(!cfg.telegramBotToken&&cfg.telegramChatId))
       return "Telegram 需同時填 Bot Token 與 Chat ID。";
+    if(cfg.lineChannelToken||cfg.lineTargetId){
+      if(!cfg.lineChannelToken||!cfg.lineTargetId)
+        return "LINE 推播需同時填 Channel Access Token 與推播對象 ID（使用者 U…／群組 C…）。";
+      if(!/^[UC][A-Za-z0-9]{10,}$/.test(cfg.lineTargetId))
+        return "LINE 推播對象 ID 格式不正確（使用者為 U 開頭、群組為 C 開頭）。";
+    }
+    if(cfg.emailApiKey||cfg.emailFrom||cfg.emailTo){
+      if(!cfg.emailApiKey||!cfg.emailFrom||!cfg.emailTo)
+        return "Email 推播需同時填寄信 API Key（Resend）、寄件者與收件者。";
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cfg.emailFrom))return "Email 寄件者格式不正確。";
+      var badTo=cfg.emailTo.split(/[,;]/).map(function(x){return x.trim()}).filter(Boolean)
+        .find(function(x){return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)});
+      if(badTo)return "Email 收件者格式不正確（多位以逗號分隔）。";
+    }
     return "";
   }
   var ntfyRandom=$("push-ntfy-random");
@@ -2660,7 +3437,7 @@ function bindSettings(){
     localStorage.setItem(LS_PUSH,JSON.stringify(cfg));
     var ch=pushChannels(cfg);
     if(!ch.length&&!cfg.deviceNotify){
-      setMsg.push="尚未設定推播：請先填 ntfy 主題、Webhook 網址或 Telegram，或開啟裝置提醒。";
+      setMsg.push="尚未設定推播：請先填 LINE、Email、ntfy 主題、Webhook 網址或 Telegram，或開啟裝置提醒。";
       setMsg.pushKind="warn";render();return}
     setMsg.push="測試推播發送中…";setMsg.pushKind="warn";render();
     var results=await sendPushAll("測試推播","這是慧眼識患公版的測試推播，收到代表設定成功。",
@@ -2681,7 +3458,10 @@ function bindSettings(){
   $("wipe").addEventListener("click",function(){
     if(adminCred()&&!adminLoggedIn()){toast("清除本機資料需管理員登入");go("roster");return}
     if(!confirm("確定清除全部台賬、名冊與照片？即時同步會自動把清空結果上傳，其他裝置也會同步清空，此動作無法復原（AI Key、同步與推播設定保留）。"))return;
-    S=blankState();saveState();renderNav();
+    try{createLocalBackup("pre-delete","清除全部資料前自動備份")}catch(e){}
+    S=blankState();localStorage.setItem(LS_TENANT,"1");
+    writeAudit("清除全部資料","清除台賬、名冊與照片（已先備份）",null);
+    saveState();renderNav();
     draft={photos:[],items:[],summary:"",department:"",location:"",reporter:"",reporterTitle:"",
       assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,busyLabel:"",error:"",msg:"",aiSource:""};
     setMsg.json="已清除全部資料，即時同步自動上傳清空結果。";setMsg.jsonKind="warn";toast("已清除本機資料");render()});
@@ -2726,13 +3506,15 @@ var _hs=$("hero-settings");if(_hs)_hs.addEventListener("click",function(){go("se
 renderNav();
 render();
 startRealtimeSync();
+setTimeout(function(){runMaintenance(false).then(function(){renderNav()}).catch(function(){})},8000);
+setInterval(function(){retryDueDeliveries().catch(function(){})},10*60*1000);
 checkDeviceAi();
 if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   var hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',function(){
     if(hadController&&!sessionStorage.getItem('huiyan-sw-reloaded')){
       sessionStorage.setItem('huiyan-sw-reloaded','1');location.reload()}});
-  navigator.serviceWorker.register('sw.js?v=1.4.1',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
+  navigator.serviceWorker.register('sw.js?v=1.5.0',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
 </script>
 </body>
 </html>

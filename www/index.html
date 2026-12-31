@@ -216,8 +216,25 @@ nav.bottom button[aria-current="page"] i{background:var(--accent)}
 nav.bottom .badge{position:absolute;top:4px;left:calc(50% + 4px);margin:0;background:#d92d20}
 @media(min-width:1024px){nav.bottom{display:none}body{padding-bottom:24px}}
 footer{border-top:1px solid var(--border);margin-top:28px;padding:16px 0 8px;
-  font-size:12.5px;color:var(--dim)}
+  font-size:12.5px;color:var(--dim);text-align:center}
 footer a{color:inherit}
+.help-link{border:none;background:none;padding:6px 2px;font:inherit;font-weight:800;
+  color:var(--text);text-decoration:underline;text-underline-offset:4px;min-height:36px}
+.help-sec{margin-top:18px}.help-sec h4{margin:0 0 6px;font-size:15px;font-weight:900}
+.help-sec ul{margin:0;padding-left:20px;color:var(--dim);line-height:1.65}
+.help-sec li{margin:4px 0}
+.panel.fold{padding:0;overflow:hidden}
+.fold-head{display:flex;width:100%;align-items:center;gap:12px;border:none;background:none;
+  padding:15px 16px;text-align:left;min-height:56px}
+.fold-t{flex:1;min-width:0}
+.fold-title{display:block;font-size:16px;font-weight:900;line-height:1.35}
+.fold-sum{display:block;margin-top:2px;font-size:13px;color:var(--dim);font-weight:600;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold-chev{flex:none;font-size:22px;line-height:1;color:var(--dim);transition:transform .18s ease}
+.fold-chev.open{transform:rotate(180deg)}
+.fold-body{border-top:1px solid var(--border);padding:14px 16px 16px}
+.fold-body[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.fold-chev{transition:none}}
 
 /* ===== 首頁（截圖介面：米白底・黑黃安全色） ===== */
 .sync-card{background:var(--surface);border:1px solid var(--border);border-radius:22px;
@@ -274,7 +291,7 @@ footer a{color:inherit}
       </div>
     </div>
     <div class="hero-meta">
-      <span class="form-no">HAZARD LEDGER · 公版 v1.5.0</span>
+      <span class="form-no">HAZARD LEDGER · 公版 v1.5.1</span>
       <button type="button" class="hero-settings no-print" id="hero-settings">設定・同步</button>
     </div>
     <div class="stripe" aria-hidden="true"></div>
@@ -286,9 +303,7 @@ footer a{color:inherit}
 <main class="wrap" id="main"></main>
 <div class="wrap">
   <footer>
-    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），已內建公開預設 Supabase 同步專案（即時同步：開啟自動下載、變更自動上傳、每 10 秒自動更新，衝突以最新時間為準；此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬，正式使用請在「設定・同步」改填自有 Supabase／Firebase／Appwrite 專案）；也可用 JSON 匯出備份。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 優先使用手機裝置端判斷（window.ai／Gemini Nano，支援時照片加入後自動在本機識別），裝置不支援時改用使用者自備的 Key（雲端選項：Gemini／OpenAI／Grok，另保留 Meta AI 自填位址；無內建測試 API，Key 只存本機、不含在任何匯出檔），兩者皆無時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知可另接 LINE 官方帳號／Email／ntfy／Webhook／Telegram 即時推播與裝置提醒（在「設定・同步」D 區設定，只存本機；靜態公版由瀏覽器直接發送，LINE／Email 可能被跨域政策擋下，送達紀錄在「商用管理」）；簡訊未串接。「商用管理」（v1.5.0）含真帳號與租戶隔離、組織客製（科室／分類／SLA／簽核層級）、AI 統一 API 用量上限與計費、備份還原與保存期限、推播送達紀錄、稽核月報與 AI 責任條款；帳號密碼雜湊與統一 API Key 只存本機、不進同步包，正式多院區請每租戶改填自有同步專案。</p>
-    <p>科室單位清單（52 個）為範例編制，其他單位請依貴單位編制以自填方式使用。</p>
-    <p>設計方法：unslop by <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">Damir Sokolovsky</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授權致謝。</p>
+    <p style="margin:0"><button type="button" class="help-link" id="help-open" aria-label="開啟使用說明">使用說明</button><span aria-hidden="true">・</span>設計方法：unslop by <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">Damir Sokolovsky</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）</p>
   </footer>
 </div>
 <nav class="bottom no-print" aria-label="手機導航"><div class="row" id="bottombar"></div></nav>
@@ -2333,7 +2348,17 @@ function exportReportPdf(r){
     '<button onclick="window.print()">列印／另存 PDF</button></body></html>';
   downloadBlob(new Blob([html],{type:"text/html;charset=utf-8"}),"慧眼識患月報-"+r.month+".html")}
 /* ---- 商用管理頁面 ---- */
-var commercial={month:monthKeyOf(),error:"",msg:"",confirmDeleteCode:""};
+var commercial={month:monthKeyOf(),error:"",msg:"",confirmDeleteCode:"",openSection:"account"};
+/* 摺疊分區（比照私人版）：平時只露標題與狀態摘要，點開才展開，一次只開一區；
+   內容全在 DOM 以 hidden 收合，展開／收合不重繪，未保存的輸入不會消失。 */
+function cmFold(id,title,summary){var open=commercial.openSection===id;
+  return '<section class="panel fold" aria-label="'+title+'">'+
+    '<button type="button" class="fold-head" data-cm-fold="'+id+'" aria-expanded="'+open+'" aria-label="'+(open?"收合":"展開")+title+'">'+
+    '<span class="fold-t"><span class="fold-title">'+title+'</span>'+
+    '<span class="fold-sum">'+summary+'</span></span>'+
+    '<span class="fold-chev'+(open?" open":"")+'" aria-hidden="true">⌄</span></button>'+
+    '<div class="fold-body" data-cm-fold-body="'+id+'"'+(open?"":" hidden")+'>'}
+var CM_FOLD_END='</div></section>';
 function commercialCanEdit(){return adminLoggedIn()}
 function commercialCanView(){return commercialCanEdit()||canSeeAll()}
 function commercialHtml(){
@@ -2341,13 +2366,14 @@ function commercialHtml(){
   var monthUsed=aiUsageInMonth(monthKeyOf()).length;
   var report=canView?buildReport(commercial.month):null;
   var h='<h2 class="sec">商用管理</h2><p class="sub">真帳號與租戶隔離、流程客製、AI 用量、備份、推播紀錄、稽核與月報。'+
-    '設定類操作限已密碼登入的管理員；主管可看報表、推播與稽核。靜態公版無伺服器：帳號密碼雜湊與統一 API Key 只存本機，'+
+    '設定類操作限已密碼登入的管理員；主管可看報表、推播與稽核。點各分區標題展開，一次只開一區。靜態公版無伺服器：帳號密碼雜湊與統一 API Key 只存本機，'+
     '租戶為本機資料集隔離，正式多院區請每租戶改填自有同步專案。</p>';
   if(commercial.error)h+='<p class="msg err on" role="alert">'+esc(commercial.error)+'</p>';
   if(commercial.msg)h+='<p class="msg ok on" role="status">'+esc(commercial.msg)+'</p>';
   if(!canEdit)h+='<button type="button" class="alertbar" id="cm-go-roster" style="border-color:var(--accent);background:var(--surface);color:var(--text)">尚未以管理員密碼登入：點此到人員名冊登入後，才能設定租戶、客製流程、AI 統一 API 與備份。</button>';
   /* 1 帳號與租戶 */
-  h+='<section class="panel" aria-label="帳號與租戶隔離"><h3>帳號與組織／院區隔離</h3>'+
+  h+=cmFold("account","帳號與組織／院區隔離",
+    accountsEnabled()?"真帳號已啟用・"+(S.tenants||[]).length+" 個租戶":"尚未建立真帳號（開放模式）")+
     '<p class="hint" role="status">'+(accountsEnabled()
       ?"真帳號已啟用："+(me?"目前登入 "+esc(personLabel(me.name,me.title))+"（"+esc(currentTenant().name)+"）":"尚未以帳號密碼登入，請回首頁以帳號登入")+"。同仁只看自己的、主管看全院（本機驗證）。"
       :"尚未建立帳號密碼（開放模式）：請管理員到人員名冊為同仁設定帳號與登入密碼，設定後自動啟用本機權限驗證。")+'</p>';
@@ -2366,10 +2392,11 @@ function commercialHtml(){
     '<label class="f"><span>目前密碼</span><input type="password" id="cm-pw-current" aria-label="目前密碼" autocomplete="current-password"></label>'+
     '<label class="f"><span>新密碼（至少 8 字元）</span><input type="password" id="cm-pw-next" aria-label="新密碼" autocomplete="new-password"></label></div>'+
     '<div class="btnrow"><button type="button" class="btn" id="cm-pw-change">變更我的密碼</button></div>';
-  h+='</section>';
+  h+=CM_FOLD_END;
   /* 2+3 流程客製與 AI 成本 */
   var s=slaDays();
-  h+='<section class="panel" aria-label="流程客製與 AI 用量"><h3>流程客製與 AI 成本（管理員設定，不用改程式）</h3>'+
+  h+=cmFold("org","流程客製與 AI 成本",
+    "本月 AI "+monthUsed+" 次・統一 API "+(o.aiUnifiedEnabled?"已啟用":"未啟用")+"・簽核 "+(o.signoffLevels||1)+" 層")+
     '<p class="hint" role="status">本月 AI 識別 '+monthUsed+' 次'+(o.aiMonthlyLimit>0?"／上限 "+o.aiMonthlyLimit+" 次":"（未設上限）")+
     '・費用估算 NT$'+(monthUsed*(Number(o.aiUnitPriceCents)||0)/100).toFixed(2)+
     '・統一 API '+(o.aiUnifiedEnabled?"已啟用（"+esc(aiProviderLabel(o.aiUnifiedProvider))+"）":"未啟用")+'</p>'+
@@ -2398,10 +2425,11 @@ function commercialHtml(){
     '<label style="display:flex;gap:10px;align-items:center;margin-top:22px;font-weight:800">'+
     '<input type="checkbox" id="cm-backup-on"'+(o.backupEnabled?" checked":"")+'>每日自動備份（開啟本頁時檢查）</label></div>'+
     '<div class="btnrow"><button type="button" class="btn primary" id="cm-org-save" '+(canEdit?"":"disabled")+'>'+
-    (canEdit?"保存組織設定":"需管理員登入才能保存")+'</button></div></section>';
+    (canEdit?"保存組織設定":"需管理員登入才能保存")+'</button></div>'+CM_FOLD_END;
   /* 4 備份 */
   var backups=localBackups();
-  h+='<section class="panel" aria-label="備份還原與刪除"><h3>資料備份、還原、匯出與刪除</h3>'+
+  h+=cmFold("backup","資料備份、還原、匯出與刪除",
+    "上次備份 "+(o.lastBackupAt?fmtDT(o.lastBackupAt):"—")+"・"+backups.length+" 份備份")+
     '<p class="hint" role="status">上次備份：'+(o.lastBackupAt?fmtDT(o.lastBackupAt):"—")+
     '。備份存本機瀏覽器（最多 5 份，不含帳號密碼雜湊與 API Key）；還原與刪除前會自動先備份目前資料。'+
     '正式保管請另匯出 JSON 檔案。</p>'+
@@ -2422,9 +2450,11 @@ function commercialHtml(){
     '<div class="grid g2"><label class="f"><span>輸入租戶代碼確認（'+esc(currentTenant().code)+'）</span>'+
     '<input type="text" id="cm-delete-code" value="'+esc(commercial.confirmDeleteCode)+'" aria-label="輸入租戶代碼確認刪除" placeholder="輸入租戶代碼確認"></label>'+
     '<div class="btnrow" style="align-items:flex-end"><button type="button" class="btn danger" id="cm-delete-data">刪除本租戶資料</button></div></div></div>';
-  h+='</section>';
+  h+=CM_FOLD_END;
   /* 6 月報 */
-  h+='<section class="panel" aria-label="稽核與月報"><h3>稽核與報表（月報）</h3>';
+  h+=cmFold("report","稽核與報表（月報）",
+    report?report.month+" 新增 "+report.createdInMonth+"・結案 "+report.closedInMonth+"・逾期 "+report.overdue
+      :"月報匯出 Excel／PDF（限主管與管理員）");
   if(!canView)h+='<p class="msg err on" role="alert">報表限主管與管理員查看，請以主管帳號或管理員登入。</p>';
   else{
     h+='<div class="grid g2"><label class="f"><span>月份</span><input type="month" id="cm-month" value="'+commercial.month+'" aria-label="報表月份"></label>'+
@@ -2441,12 +2471,13 @@ function commercialHtml(){
       '<h4>類別分析（本月新增）</h4>'+report.byCategory.map(function(d){
         return '<p style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0;margin:0"><span>'+esc(d.label)+'</span><b>總 '+d.total+'・未結 '+d.open+'</b></p>'}).join("");
   }
-  h+='</section>';
+  h+=CM_FOLD_END;
   /* 5 推播紀錄 */
-  h+='<section class="panel" aria-label="推播送達紀錄"><h3>推播送達紀錄與失敗重送</h3>'+
+  var deliveries=canView?(S.pushDeliveries||[]).slice().reverse().slice(0,50):[];
+  h+=cmFold("push","推播送達紀錄與失敗重送",
+    deliveries.length+" 筆紀錄・失敗 "+deliveries.filter(function(d){return d.status==="failed"}).length+" 筆")+
     '<p class="hint">LINE 官方帳號／Email／ntfy／Webhook／Telegram 在「設定・同步」D 區設定；失敗會自動重送，也可手動重送。'+
     '靜態公版由瀏覽器直接發送，LINE／Email 可能被瀏覽器跨域政策（CORS）擋下，失敗原因會記錄在此。</p>';
-  var deliveries=canView?(S.pushDeliveries||[]).slice().reverse().slice(0,50):[];
   if(!canView)h+='<p class="hint">推播紀錄限主管與管理員查看。</p>';
   else if(!deliveries.length)h+='<p class="hint">尚無推播紀錄：設定推播通道後，新通報／派修／結案會在此留下送達紀錄。</p>';
   deliveries.forEach(function(d){
@@ -2457,10 +2488,10 @@ function commercialHtml(){
       (d.lastError?"・"+esc(d.lastError):"")+
       (d.nextRetryAt&&d.status==="failed"?"・下次自動重送 "+fmtDT(d.nextRetryAt):"")+'</div></div>'+
       (d.status==="failed"?'<button type="button" class="btn" data-cm-retry="'+d.id+'" aria-label="重送推播">重送</button>':"")+'</div>'});
-  h+='</section>';
+  h+=CM_FOLD_END;
   /* 6 稽核 */
-  h+='<section class="panel" aria-label="稽核紀錄"><h3>稽核紀錄（全程時間戳）</h3>';
   var audit=canView?(S.audit||[]).slice().reverse().slice(0,100):[];
+  h+=cmFold("audit","稽核紀錄（全程時間戳）","最近 "+audit.length+" 筆");
   if(!canView)h+='<p class="hint">稽核紀錄限主管與管理員查看。</p>';
   else if(!audit.length)h+='<p class="hint">尚無稽核紀錄。</p>';
   audit.forEach(function(e){
@@ -2468,18 +2499,29 @@ function commercialHtml(){
       esc(e.actorName)+'（'+esc(e.actorRole||"—")+'）'+esc(e.action)+
       (e.detail?'<span class="hint">：'+esc(e.detail)+'</span>':"")+
       (e.hazardId?'<span class="hint">（隱患 #'+e.hazardId+'）</span>':"")+'</p>'});
-  h+='</section>';
+  h+=CM_FOLD_END;
   /* 7 條款 */
-  h+='<section class="panel" aria-label="AI 使用條款與責任界線"><h3>AI 使用條款與責任界線</h3>'+
+  h+=cmFold("terms","AI 使用條款與責任界線","AI 僅供參考、需人工確認")+
     '<ul style="line-height:1.7;color:var(--dim);padding-left:20px;margin:8px 0">'+
     '<li>AI 識別結果（含分類、風險等級與把握程度）<b>僅供參考、需人工確認</b>，不得直接作為派修、結案或處分依據；保存前請逐條核對照片與現場。</li>'+
     '<li>AI 可能誤判或漏判（光線、角度、遮擋皆會影響）。錯誤分類經人工確認保存後，責任歸屬於確認者與其所屬單位之管理流程；系統提供稽核紀錄追溯確認人與時間。</li>'+
     '<li>統一 API 用量依識別次數計費並受每月上限管控；自備 Key 之費用由 Key 所屬帳戶負擔。照片送至雲端 AI 前請確認不含病人、病歷等個資。</li>'+
     '<li>租戶資料彼此隔離；備份與匯出檔請比照機密文件保管（本公版備份不含帳號密碼雜湊與 API Key）。保存期限屆滿之已結案資料將自動清理。</li>'+
-    '<li>靜態公版無伺服器：帳號與租戶隔離為本機驗證，不能防止持有裝置者讀取瀏覽器資料；正式商用請改填自有同步專案並評估伺服器版。</li></ul></section>';
+    '<li>靜態公版無伺服器：帳號與租戶隔離為本機驗證，不能防止持有裝置者讀取瀏覽器資料；正式商用請改填自有同步專案並評估伺服器版。</li></ul>'+CM_FOLD_END;
   return h;
 }
 function bindCommercial(){
+  document.querySelectorAll("[data-cm-fold]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var id=b.getAttribute("data-cm-fold");
+      commercial.openSection=commercial.openSection===id?null:id;
+      document.querySelectorAll("[data-cm-fold]").forEach(function(x){
+        var open=x.getAttribute("data-cm-fold")===commercial.openSection;
+        x.setAttribute("aria-expanded",String(open));
+        x.setAttribute("aria-label",(open?"收合":"展開")+x.querySelector(".fold-title").textContent);
+        x.querySelector(".fold-chev").classList.toggle("open",open)});
+      document.querySelectorAll("[data-cm-fold-body]").forEach(function(x){
+        x.hidden=x.getAttribute("data-cm-fold-body")!==commercial.openSection})})});
   function fail(e){commercial.error=e&&e.message?e.message:String(e);commercial.msg="";render()}
   function done(msg){commercial.msg=msg;commercial.error="";render()}
   var gr=$("cm-go-roster");if(gr)gr.addEventListener("click",function(){go("roster")});
@@ -3466,6 +3508,43 @@ function bindSettings(){
       assignee:{name:"",title:""},supervisor:{name:"",title:""},note:"",busy:false,busyLabel:"",error:"",msg:"",aiSource:""};
     setMsg.json="已清除全部資料，即時同步自動上傳清空結果。";setMsg.jsonKind="warn";toast("已清除本機資料");render()});
 }
+
+/* ================= 使用說明（頁尾連結點開，比照私人版） =================
+   原本整段「公版使用說明」改收進這個彈窗：平時畫面只留頁尾一個連結，
+   需要時點開看全文，不影響日常通報與台賬操作。內容為公版界線
+   （本機存放、公開預設同步、自備 Key、本機密碼鎖），與私人版不同處已改寫。 */
+var helpOpen=false;
+function openHelp(){
+  var sections=[
+    ["資料存放與同步",[
+      "本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage）；清除瀏覽器資料會一併刪除本機記錄，請定期用 JSON 匯出備份。",
+      "已內建公開預設 Supabase 同步專案（即時同步：開啟自動下載、變更自動上傳、每 10 秒自動更新，衝突以最新時間為準）。此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬；正式使用請在「設定・同步」改填自有 Supabase／Firebase／Appwrite 專案，清除設定會回復公開預設、不是空白模式。"]],
+    ["AI 識別",[
+      "AI 優先使用手機裝置端判斷（window.ai／Gemini Nano，支援時照片加入後自動在本機識別，照片不離開裝置）；裝置不支援時改用使用者自備的 Key（雲端選項：Gemini／OpenAI／Grok，另保留 Meta AI 自填位址）。無內建測試 API，Key 只存本機、不含在任何匯出檔；兩者皆無時可全程手工記錄。",
+      "AI 結果可能有誤，保存前請逐條核對照片與現場；分類與風險等級以現場人員最終確認為準，責任界線見「商用管理」條款。"]],
+    ["帳號與安全",[
+      "管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔）。靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料。",
+      "「商用管理」真帳號設定後，同仁只看自己的案件、主管看全院（本機驗證）；帳號密碼雜湊與統一 API Key 只存本機、不進同步包，正式多院區請每租戶改填自有同步專案，不要共用公開預設專案。"]],
+    ["通知與推播",[
+      "站內通知中心即時顯示新通報、派修、維修完成與結案。外部即時推播可接 LINE 官方帳號／Email／ntfy／Webhook／Telegram 與裝置提醒（在「設定・同步」D 區設定，只存本機）；靜態公版由瀏覽器直接發送，LINE／Email 可能被跨域政策（CORS）擋下，送達與失敗紀錄在「商用管理」可重送。簡訊未串接。"]],
+    ["商用管理",[
+      "「商用管理」含真帳號與租戶隔離、組織客製（科室／分類／SLA／簽核層級）、AI 統一 API 用量上限與計費、備份還原與保存期限、推播送達紀錄、稽核月報與 AI 責任條款。平時收在該頁摺疊分區，點分區標題展開、一次只開一區，不影響日常通報。",
+      "科室單位清單（52 個）為範例編制，其他單位請在「商用管理」依貴單位編制自訂。"]]
+  ];
+  var h='<div class="shead"><h3>使用說明</h3>'+
+    '<button type="button" class="btn" id="help-close" aria-label="關閉使用說明">×</button></div>'+
+    '<p class="hint">資料、AI、帳號、推播與商用管理的重點說明（公版 v1.5.1）。</p>';
+  sections.forEach(function(sec){
+    h+='<section class="help-sec" aria-label="'+sec[0]+'"><h4>'+sec[0]+'</h4><ul>'+
+      sec[1].map(function(line){return '<li>'+line+'</li>'}).join("")+'</ul></section>'});
+  h+='<div class="btnrow" style="margin-top:20px"><button type="button" class="btn ink big" id="help-close-2">關閉</button></div>';
+  $("sheet").innerHTML=h;
+  helpOpen=true;
+  $("modal").classList.add("on");
+  $("help-close").addEventListener("click",closeHelp);
+  $("help-close-2").addEventListener("click",closeHelp);
+}
+function closeHelp(){helpOpen=false;$("modal").classList.remove("on")}
 /* ================= 全域事件與啟動 ================= */
 $("photo-input").addEventListener("change",async function(){
   var files=Array.from(this.files||[]);this.value="";
@@ -3498,11 +3577,13 @@ $("json-input").addEventListener("change",async function(){
     setMsg.json="匯入失敗："+e.message+"。現有資料未更動。";setMsg.jsonKind="err";render();
   }
 });
-$("modal").addEventListener("click",function(e){if(e.target===this)closeDetail()});
+$("modal").addEventListener("click",function(e){if(e.target!==this)return;if(helpOpen)closeHelp();else closeDetail()});
 document.addEventListener("keydown",function(e){
-  if(e.key==="Escape"&&detailId!=null)closeDetail()});
+  if(e.key!=="Escape")return;
+  if(helpOpen)closeHelp();else if(detailId!=null)closeDetail()});
 loadState();
 var _hs=$("hero-settings");if(_hs)_hs.addEventListener("click",function(){go("settings")});
+var _help=$("help-open");if(_help)_help.addEventListener("click",openHelp);
 renderNav();
 render();
 startRealtimeSync();
@@ -3514,7 +3595,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   navigator.serviceWorker.addEventListener('controllerchange',function(){
     if(hadController&&!sessionStorage.getItem('huiyan-sw-reloaded')){
       sessionStorage.setItem('huiyan-sw-reloaded','1');location.reload()}});
-  navigator.serviceWorker.register('sw.js?v=1.5.0',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
+  navigator.serviceWorker.register('sw.js?v=1.5.1',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
 </script>
 </body>
 </html>

@@ -274,7 +274,7 @@ footer a{color:inherit}
       </div>
     </div>
     <div class="hero-meta">
-      <span class="form-no">HAZARD LEDGER · 公版 v1.4.0</span>
+      <span class="form-no">HAZARD LEDGER · 公版 v1.4.1</span>
       <button type="button" class="hero-settings no-print" id="hero-settings">設定・同步</button>
     </div>
     <div class="stripe" aria-hidden="true"></div>
@@ -286,7 +286,7 @@ footer a{color:inherit}
 <main class="wrap" id="main"></main>
 <div class="wrap">
   <footer>
-    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），已內建公開預設 Supabase 同步專案（即時同步：開啟自動下載、變更自動上傳、每 10 秒自動更新，衝突以最新時間為準；此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬，正式使用請在「設定・同步」改填自有 Supabase／Firebase／Appwrite 專案）；也可用 JSON 匯出備份。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 優先使用手機裝置端判斷（window.ai／Gemini Nano，支援時照片加入後自動在本機識別），裝置不支援時改用使用者自備的免費 Key（只存本機、不含在任何匯出檔），兩者皆無時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知可另接 ntfy／Webhook／Telegram 即時推播與裝置提醒（在「設定・同步」D 區設定，只存本機）；LINE／簡訊／Email 未串接。</p>
+    <p><b>公版使用說明：</b>本頁為靜態公版，起始空白、不含任何個人資料與 API Key。隱患台賬、人員名冊與照片只存放在使用者自己的瀏覽器（localStorage），已內建公開預設 Supabase 同步專案（即時同步：開啟自動下載、變更自動上傳、每 10 秒自動更新，衝突以最新時間為準；此為公開共用，任何人可讀寫雲端同一列資料，勿上傳含個資的名冊與台賬，正式使用請在「設定・同步」改填自有 Supabase／Firebase／Appwrite 專案）；也可用 JSON 匯出備份。清除瀏覽器資料會一併刪除本機記錄，請定期備份。AI 優先使用手機裝置端判斷（window.ai／Gemini Nano，支援時照片加入後自動在本機識別），裝置不支援時改用使用者自備的 Key（雲端選項：Gemini／OpenAI／Grok，另保留 Meta AI 自填位址；無內建測試 API，Key 只存本機、不含在任何匯出檔），兩者皆無時可全程手工記錄。AI 結果可能有誤，保存前請逐條確認。管理員為唯一身分並以本機密碼鎖保護名冊與刪除（密碼只存 PBKDF2 雜湊、不進匯出檔；靜態公版無伺服器，此鎖不能防止持有裝置者讀取瀏覽器資料）。站內通知可另接 ntfy／Webhook／Telegram 即時推播與裝置提醒（在「設定・同步」D 區設定，只存本機）；LINE／簡訊／Email 未串接。</p>
     <p>科室單位清單（52 個）為範例編制，其他單位請依貴單位編制以自填方式使用。</p>
     <p>設計方法：unslop by <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">Damir Sokolovsky</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授權致謝。</p>
   </footer>
@@ -371,15 +371,16 @@ function saveState(opts){
     return true}
   catch(e){toast("本機儲存空間不足：請先匯出 JSON 備份，並減少照片數量");return false}
 }
-var AI_PROVIDERS=[["gemini","Google Gemini"],["openai","OpenAI"],["meta","Meta AI"],["grok","Grok"]];
-var AI_DEFAULT_MODEL={gemini:"gemini-2.0-flash",openai:"gpt-4o-mini",grok:"grok-4",
+var AI_PROVIDERS=[["gemini","Google Gemini"],["openai","OpenAI"],["grok","Grok"],["meta","Meta AI"]];
+var AI_DEFAULT_MODEL={gemini:"gemini-2.5-flash",openai:"gpt-4o-mini",grok:"grok-4",
   meta:"llama-4-maverick-17b-128e-instruct-fp8"};
 function aiCfg(){
   var blank={provider:"gemini",keys:{gemini:"",openai:"",meta:"",grok:""},
     models:{gemini:"",openai:"",meta:"",grok:""},metaBaseUrl:""};
   try{var d=JSON.parse(localStorage.getItem(LS_AI)||"null");
     if(d&&typeof d==="object"){
-      if(["gemini","openai","meta","grok"].indexOf(d.provider)>=0)blank.provider=d.provider;
+      /* 無內建測試 API：舊設定若為 testapi 等未知來源，一律回到 Gemini（未填自備 Key 即標示不可用） */
+      if(["gemini","openai","grok","meta"].indexOf(d.provider)>=0)blank.provider=d.provider;
       if(d.keys&&typeof d.keys==="object")Object.assign(blank.keys,d.keys);
       if(d.models&&typeof d.models==="object")Object.assign(blank.models,d.models);
       blank.metaBaseUrl=d.metaBaseUrl||"";
@@ -1058,7 +1059,7 @@ function captureHtml(){
         '，檢視 '+draft.photos.length+' 張照片，列出可見隱患</p>':"")+
       (!aiReady(cfg)&&devOk?'<p class="hint">未設定雲端 Key 也可識別：判斷在本機完成。裝置端失敗時不會自動把照片送雲端。</p>':"");
   }else{
-    h+='<p class="hint">此裝置無裝置端 AI，雲端 '+aiProviderLabel(cfg.provider)+' 尚未設定・不可用。本公版不內建任何 Key；'+
+    h+='<p class="hint">此裝置無裝置端 AI，雲端 '+aiProviderLabel(cfg.provider)+' 尚未設定・不可用。本公版無內建測試 API、也不內建任何 Key；'+
        (cfg.provider==="meta"?"Meta 需填入你取得的 Llama API 位址、模型與 Key。":
         "填入你自己的 Key（只存本機）即可拍照識別。")+
        '未設定前不會假裝識別；也能在下方手工補錄，台賬與流程照常使用。</p>'+
@@ -1956,7 +1957,7 @@ function settingsHtml(){
       '<input type="text" id="'+id+'" placeholder="'+placeholder+'" autocomplete="off" spellcheck="false" value="'+esc(value)+'"></label>';
   }
   h+='<section class="panel"><h3>A. AI 識別（裝置端優先，雲端自備 Key 備援）</h3>'+
-    '<p class="hint" data-ai-source>'+esc(aiSourceStatusText(cfg))+'</p>'+'<p class="hint">自動模式優先偵測手機裝置端 AI（window.ai／Gemini Nano）：支援時照片加入後自動在本機判斷、不需 Key、照片不離開裝置；裝置端自動判斷失敗時不會自動把照片送雲端，需手動按識別才備援。無裝置端 AI 時才用下方自備雲端 Key。本公版不包任何 Key，四家服務商的 Key 都只存在這台裝置的瀏覽器，識別時由瀏覽器直接送給服務商，費用／額度計入你自己的帳戶；無 Key 的服務商標示「未設定・不可用」，不會假裝識別。兩者皆無時，「拍照識別」頁可全程手工記錄。</p>'+
+    '<p class="hint" data-ai-source>'+esc(aiSourceStatusText(cfg))+'</p>'+'<p class="hint">自動模式優先偵測手機裝置端 AI（window.ai／Gemini Nano）：支援時照片加入後自動在本機判斷、不需 Key、照片不離開裝置；裝置端自動判斷失敗時不會自動把照片送雲端，需手動按識別才備援。無裝置端 AI 時才用下方自備雲端 Key。本公版無內建測試 API、也不包任何 Key；雲端選項為 Google Gemini、OpenAI、Grok（xAI）與 Meta AI（Llama API），四家服務商的 Key 都只存在這台裝置的瀏覽器，識別時由瀏覽器直接送給服務商，費用／額度計入你自己的帳戶；無 Key 的服務商標示「未設定・不可用」，不會假裝識別。兩者皆無時，「拍照識別」頁可全程手工記錄。</p>'+
     '<div class="grid" style="grid-template-columns:repeat(2,1fr);margin-top:10px" role="radiogroup" aria-label="選擇 AI 識別服務">'+
     AI_PROVIDERS.map(function(x){
       var st=aiStatusText(cfg,x[0]),sel=cfg.provider===x[0];
@@ -2731,7 +2732,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   navigator.serviceWorker.addEventListener('controllerchange',function(){
     if(hadController&&!sessionStorage.getItem('huiyan-sw-reloaded')){
       sessionStorage.setItem('huiyan-sw-reloaded','1');location.reload()}});
-  navigator.serviceWorker.register('sw.js?v=1.4.0',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
+  navigator.serviceWorker.register('sw.js?v=1.4.1',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})}
 </script>
 </body>
 </html>

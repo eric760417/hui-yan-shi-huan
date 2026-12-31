@@ -1,7 +1,7 @@
 {
   "name": "慧眼識患（公版）",
   "short_name": "慧眼識患",
-  "description": "現場拍照 AI 識別職業安全衛生隱患，台賬追蹤通報、維修與主管，站內通知與唯一管理員密碼登入。Supabase／Firebase／Appwrite 即時同步，ntfy／Webhook／Telegram 推播與裝置提醒，AI 優先使用手機裝置端判斷、無則自備免費 Key。",
+  "description": "現場拍照 AI 識別職業安全衛生隱患，台賬追蹤通報、維修與主管，站內通知與唯一管理員密碼登入。Supabase／Firebase／Appwrite 即時同步，ntfy／Webhook／Telegram 推播與裝置提醒，AI 優先使用手機裝置端判斷、無則自備 Gemini／OpenAI／Grok Key（無內建測試 API）。",
   "lang": "zh-TW",
   "display": "standalone",
   "orientation": "portrait",
